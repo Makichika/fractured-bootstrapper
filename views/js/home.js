@@ -212,7 +212,7 @@ function showPatch(){
     $('#patch-state').text(message);
     $('#install-files').text((level?'Reinstall Patch':'Install Patch')+' · '+target);
     $('#patch-note').text('Only Install Patch / Reinstall Patch applies your choice.'+
-        (custom?' PrivateSpace currently needs a local Server Manager for lobby and chat.':''));
+        (custom?' Lobby and chat connect automatically when playing online. Names include a profile ID, not Discord verification.':''));
 }
 function readVersion() {
     let launchBtn = $('#launch-game');
@@ -353,6 +353,7 @@ function launchIfValid(err, res, body){
             if(json['message'] !== undefined){
                 ipcRenderer.invoke("showDialog", json['message']);
             }
+            window.interop.settingSet('discord_name',json.username);
             launchGame();
         },
         function(message){

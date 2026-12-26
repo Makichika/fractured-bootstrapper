@@ -18,4 +18,8 @@ Run npm run build on Windows. Check dist/win-unpacked/resources/app-update.yml a
 
 Recovery uses a journal next to bootlegger.json and a local original menu backup in %LOCALAPPDATA%/PrivateSpace/frontend-backup. Never share desktop.json, installed private.js, launcher settings or authorization logs. Keep the backup until you have returned to Tiger. If an install stops, close the game and repeat Install Patch in the same folder. The installer will stop on unknown menu edits. Keep a separate copy of those edits before restoring files.
 
-The current bridge is local only. Do not expose it on the Internet. Remote social service requirements include authenticated TLS, server-verified identities, authorization for every room and message, message size and rate limits, text-only rendering and no remote commands or arbitrary downloads. Validate these controls independently before enabling remote social features.
+## Social preview
+
+The online Windows client runs a private loopback adapter for the game session. It authenticates to the host over TLS 1.3 using a per-installation Ed25519 key. Profile names come from the normal launcher session and are unverified on the social server. This is separate from Discord OAuth. Do not copy social-v1.key to another PC.
+
+A release build needs a local build/social.json with host, port and ca fields. The host is the operator's IPv4 address, port is 7786 and ca contains the public PEM certificate issued for the service name. This configuration is deliberately excluded from Git. Anyone with the installer can inspect the endpoint. Never include a private key. Changing the endpoint or renewing the certificate requires updating the distribution. Test the previous installed menu upgrade, both game patch channels and a client on another network before claiming external reachability.

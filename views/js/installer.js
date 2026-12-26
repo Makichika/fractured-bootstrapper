@@ -80,6 +80,17 @@ module.exports.validate = function() {
 };
 module.exports.isInstalled = function(callback) {
     steam(folder=>{
+        if(folder && !busy && process.platform==='win32'){
+            try {
+                const root=path.resolve(folder);
+                const state=patch.current(root,profile);
+                if (state.channel==='makichika' && !state.ready && state.level &&
+                    !fs.existsSync(path.join(root,'.makichika-install.json'))) {
+                    const tasks=require('node:child_process').execFileSync('tasklist.exe',['/fi','imagename eq Fractured Space.exe','/nh'],{encoding:'utf8',windowsHide:true,timeout:5000});
+                    if(!/Fractured Space\.exe/i.test(tasks))patch.upgrade(root,profile,locale());
+                }
+            } catch(e) {failure(e);}
+        }
         const state=folder ? patch.current(path.resolve(folder),profile) : {ready:false,level:0};
         callback(state.ready,state);
     });

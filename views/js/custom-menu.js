@@ -7,7 +7,7 @@ const base = {
     'views/gamemodes/gamemodes-script.js':'7275de92e7f6e1a8035acc6466e19befaf208630eaa647dc9db033af5ea94035'
 };
 const script = 'script/private.js';
-const revision = 1;
+const revision = 2;
 
 function inject(text, anchor, prefix) {
     if (text.split(anchor).length !== 2) throw Error('Unexpected game menu structure');

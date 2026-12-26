@@ -11,7 +11,9 @@ This community fork of [Tiger's launcher](https://github.com/Tigerhacker/fractur
 
 **PrivateSpace is currently under development. Some multiplayer features are not yet available.**
 
-**Updates.** This launcher checks Makichika releases. After a launcher update, reinstall when prompted. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 1. See [release and recovery notes](docs/makichika.md).
+**Online play.** Keep the launcher open while playing. When you launch the Makichika patch online, PrivateSpace connects automatically. The launcher creates a local profile key. The service receives your display name, a profile identifier, network address, presence and actions, including your messages. It does not receive your Discord token. The short suffix distinguishes profiles and does not verify a Discord identity. Other players can see your presence. You can close direct messages or block players. Messages are encrypted in transit and visible to the service, with temporary in-memory history. Never send secrets. Games launched through Lifeline are public. Use the Tiger patch to play without PrivateSpace.
+
+**Updates.** This launcher checks Makichika releases. An existing unmodified Makichika PL35 menu is upgraded automatically when the updated launcher opens with the game closed. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 2. See [release and recovery notes](docs/makichika.md).
 
 ---
 

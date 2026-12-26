@@ -86,3 +86,5 @@ yarn.lock
 data/*.exe
 data/*.pak
 data/BootstrapperPaks/
+
+/build/social.json

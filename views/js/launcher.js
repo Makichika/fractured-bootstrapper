@@ -84,6 +84,16 @@ module.exports = function (options, callback) {
         let backend = ONLINE_BACKEND;
         let done = callback;
         let emulator = null;
+        if(!options.offline && process.platform==='win32'){
+            const profile=path.join(process.env.LOCALAPPDATA,'PrivateSpace');
+            const state=require('./patch-install').current(folder,profile);
+            if(state.channel==='makichika' && state.ready){
+                try {
+                    const social=require('./social-bridge').start(profile,settings.sotreGet('discord_name'));
+                    done=()=>{social.close();callback();};
+                }catch {console.warn('PrivateSpace could not start. Lifeline remains available.');}
+            }
+        }
         if (options.offline) {
             try {
                 emulator = await ipcRenderer.invoke('fireline_start');

@@ -151,6 +151,7 @@
   }
   function wake(){
     if(!open||waking)return;
+    if(busy){setTimeout(wake,100);return;}
     var id=++visit,x=new XMLHttpRequest();
     waking=true;failed=false;notice='';render();
     function failure(){
@@ -158,12 +159,12 @@
       waking=false;failed=true;render();
     }
     x.onerror=x.ontimeout=failure;
-    x.open('POST','http://127.0.0.1:18980/private',true);x.timeout=4500;
+    x.open('POST','http://127.0.0.1:18981/private',true);x.timeout=4500;
     x.onload=function(){
       if(x.status!==200)return failure();
       var desk;
       try{desk=JSON.parse(x.responseText);}catch(ignore){return failure();}
-      if(!desk||typeof desk.port!=='number'||desk.port%1||desk.port<1||desk.port>65535||!desk.ticket)return failure();
+      if(!desk||desk.port!==18981||typeof desk.port!=='number'||desk.port%1||desk.port<1||desk.port>65535||!desk.ticket)return failure();
       if(!open||id!==visit){releaseDesk(desk);return;}
       reception=desk;
       function ready(){
@@ -213,11 +214,10 @@
     }
     var desk=open?reception:null;
     if(!desk&&['poll','dm','privacy','read','block','decline','reconnect'].indexOf(op)===-1)return;
-    if(op==='poll'&&!desk&&window.Player&&typeof Player.Name==='string')data.name=Player.Name;
     data.op=op;data.auth=desk?desk.ticket:'__DEVICE_KEY__';
     busy=true;
     var x=new XMLHttpRequest();
-    x.open('POST',desk?'http://127.0.0.1:'+desk.port+'/lobby':'http://127.0.0.1:18980/private',true);x.timeout=4500;
+    x.open('POST',desk?'http://127.0.0.1:'+desk.port+'/lobby':'http://127.0.0.1:18981/private',true);x.timeout=4500;
     function unavailable(){
       busy=false;
       if(desk&&desk===reception){
@@ -236,6 +236,10 @@
         return unavailable();
       if(op!=='poll'&&op!=='read')notice=s.error?(errors[s.error]||'Action refusée'):'';
       if(state&&state.room&&(!s.room||s.room.id!==state.room.id))chatDraft='';
+      // A guest who saw this lobby start follows its host, never an unsolicited session.
+      if(open&&reception&&state&&state.room&&s.room&&state.room.id===s.room.id&&
+          state.room.phase==='lobby'&&state.room.owner!==state.me&&
+          (pending(s.room)||s.room.phase==='connect'))launchedRoom=s.room.id;
       state=s;
 
       if(!s.error&&done)done();
@@ -609,5 +613,5 @@
   },true);
   if(window.utils&&utils.on)utils.on('ViewShown',function(){if(!open)setTimeout(render,0);});
   window.addEventListener('beforeunload',function(){releaseDesk(reception);});
-  request('poll');setInterval(function(){if(!waking)request('poll');},900);
+  request('poll');setInterval(function(){if(!waking)request('poll');},1200);
 })();

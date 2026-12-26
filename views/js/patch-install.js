@@ -89,7 +89,7 @@ function install(root,profile,channel,locale,patch) {
     const writes=menu.plan(root,profile,channel,locale);
     const meta={version:patch.level,status:'ok',channel,hashes:patch.mapping.map(v=>v.sha256)};
     if (channel==='makichika') meta.revision=menu.revision;
-    const list=patch.mapping.map((v,i)=>({file:paths[i],get:v.read,digest:v.sha256}));
+    const list=patch.menuOnly ? [] : patch.mapping.map((v,i)=>({file:paths[i],get:v.read,digest:v.sha256}));
     writes.push([path.join(root,'bootlegger.json'),Buffer.from(JSON.stringify(meta))]);
     for (const [file,data] of writes) list.push({file,get:()=>data,digest:data && sha(data)});
     for (const item of list) {
@@ -120,4 +120,15 @@ function install(root,profile,channel,locale,patch) {
     }
     for (const {file,exists} of list) if (exists) fs.rmSync(file+'.old-'+id,{force:true});
 }
-module.exports={install,validate,current,recover};
+function upgrade(root,profile,locale) {
+    const info=read(root);
+    if(info.version!==patchLevel || info.status!=='ok' || (info.channel && info.channel!=='makichika')
+        || (info.revision||0)>=menu.revision || !fs.existsSync(path.join(root,'spacegame/Content/UIResources/frontend',menu.script)))return false;
+    // Validate the existing installation before touching only its known menu files.
+    menu.plan(root,profile,'makichika',locale);
+    const {paths}=targets(root);
+    if(!dataMapping.every((v,i)=>fs.existsSync(paths[i]) && sha(fs.readFileSync(paths[i]))===v.sha256))return false;
+    install(root,profile,'makichika',locale,{mapping:dataMapping,level:patchLevel,menuOnly:true});
+    return true;
+}
+module.exports={install,validate,current,recover,upgrade};
