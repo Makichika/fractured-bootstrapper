@@ -9,7 +9,7 @@ This community fork of [Tiger's launcher](https://github.com/Tigerhacker/fractur
 3. Close the game and click **Install Patch** or **Reinstall Patch**. Use **Check patch** to verify it. Choose Tiger and reinstall to restore the normal menu. Switch back before removing this launcher.
 4. Sign in with Discord and launch normally. Set the preferred game language before installing Makichika. Reinstall after changing languages.
 
-**PrivateSpace preview.** The current menu and chat require a matching local PrivateSpace Server Manager. A second computer can install this patch and use Lifeline. This release does not connect two PCs to the same custom lobby or chat service. Existing public game servers remain separate. No manager, server configuration, personal keys or game installation are distributed.
+**PrivateSpace is currently under development. Some multiplayer features are not yet available.**
 
 **Updates.** This launcher checks Makichika releases. After a launcher update, reinstall when prompted. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 1. See [release and recovery notes](docs/makichika.md).
 
