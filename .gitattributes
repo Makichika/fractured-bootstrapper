@@ -17,3 +17,5 @@ data/*.pak   binary
 # Patch payloads (exe code/data added by patches/*/files/*.bin)
 *.bin        binary
 data/**/*.png binary
+
+views/js/private.template text eol=lf

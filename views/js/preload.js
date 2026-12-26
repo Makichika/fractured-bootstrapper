@@ -9,6 +9,7 @@ const gameFolder = require('./game-folder.js');
 window.interop = {};
 window.interop.isInstalled = installer.isInstalled;
 window.interop.installFiles = installer.install;
+window.interop.tigerLevel = installer.tigerLevel;
 window.interop.validateFiles = installer.validate;
 window.interop.launchGame = launcher;
 

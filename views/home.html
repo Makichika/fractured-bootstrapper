@@ -2,6 +2,7 @@
 <html>
 
 <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Fractured Space Bootstrapper</title>
     <link rel="stylesheet" href="css/bootstrap.min.css">
 
@@ -128,7 +129,7 @@
 
         <div class="inner cover jumbotron ">
           <h2 class="cover-heading">Patch Game Files:</h2>
-          Your game must be patched before launching<br><br>
+          <p id="patch-state" role="status">Checking installed patch…</p>
           <button class="btn btn-primary w-100" type="button" id="install-files">Install</button>
           <br><br>
           <button class="btn btn-outline-info w-100" type="button" id="check-files">Check patch</button>
@@ -212,6 +213,12 @@
 
         <div class="inner cover jumbotron " style="padding-top: inherit; padding-bottom: inherit;">
         <h2 class="cover-heading">Advanced settings:</h2>
+        <label for="patch-channel">Game patch</label>
+        <select id="patch-channel" class="form-control">
+          <option value="tiger">Tiger (original)</option>
+          <option value="makichika">Makichika (PrivateSpace)</option>
+        </select>
+        <small class="d-block mt-2 mb-3" id="patch-note"></small>
         </div>
 
         <div class="inner cover jumbotron ">

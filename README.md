@@ -1,3 +1,22 @@
+# Fractured Space Makichika for Windows
+
+[Download the latest Windows installer](https://github.com/Makichika/fractured-bootstrapper/releases/latest)
+
+This community fork of [Tiger's launcher](https://github.com/Tigerhacker/fractured-bootstrapper) uses the normal Discord and Lifeline sign-in. Install the Steam game first. Close the other launcher before signing in because both register the same sign-in link. The Windows build is unsigned. Verify its SHA-256 against the release before use.
+
+1. Open the launcher and choose your Steam Space folder if prompted. The default patch is Tiger.
+2. Open **Advanced settings → Game patch** to choose **Tiger (original)** or **Makichika (PrivateSpace)**. Selection alone changes no game files.
+3. Close the game and click **Install Patch** or **Reinstall Patch**. Use **Check patch** to verify it. Choose Tiger and reinstall to restore the normal menu. Switch back before removing this launcher.
+4. Sign in with Discord and launch normally. Set the preferred game language before installing Makichika. Reinstall after changing languages.
+
+**PrivateSpace preview.** The current menu and chat require a matching local PrivateSpace Server Manager. A second computer can install this patch and use Lifeline. This release does not connect two PCs to the same custom lobby or chat service. Existing public game servers remain separate. No manager, server configuration, personal keys or game installation are distributed.
+
+**Updates.** This launcher checks Makichika releases. After a launcher update, reinstall when prompted. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 1. See [release and recovery notes](docs/makichika.md).
+
+---
+
+## Original project notes from Tiger
+
 # fractured-bootstrapper
 Fractured Space Bootstrapper, alternative to the Bootlegger.
 

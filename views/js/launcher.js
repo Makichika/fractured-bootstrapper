@@ -15,7 +15,7 @@ function redact(text) {
 }
 
 function showLaunchError(error) {
-    console.log(error);
+    console.log(redact(error && error.message ? error.message : error));
     ipcRenderer.invoke("showMessageBox", {
         "title": " ",
         "type": "error",

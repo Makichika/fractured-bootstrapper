@@ -22,6 +22,11 @@ function onReady() {
     $('#login').on('click', login);
     $('#logout').on('click', logout);
 
+    $('#patch-channel').val(window.interop.settingGet('patch_channel')==='makichika'?'makichika':'tiger')
+        .on('change',function(){
+            window.interop.settingSet('patch_channel',this.value);
+            showPatch();
+        });
     $('#install-files').on('click', installFiles);
     $('#check-files').on('click', window.interop.validateFiles);
 
@@ -193,10 +198,28 @@ function logout() {
     location.reload();
 }
 
+let installedPatch={}, tigerLevel=0, installing=false;
+function showPatch(){
+    if (installing) return;
+    const custom=$('#patch-channel').val()==='makichika';
+    const target=custom?'Makichika':'Tiger';
+    const active=installedPatch.channel==='makichika'?'Makichika':'Tiger';
+    const level=installedPatch.level;
+    let message=level ? 'Installed: '+active+' · PL'+level+'. ' : '';
+    if (!installedPatch.ready && level) message+='Reinstall required. ';
+    if (!custom && tigerLevel>level && level) message+='Tiger PL'+tigerLevel+' available. ';
+    if (!level || active!==target) message+='Selected: '+target+'.';
+    $('#patch-state').text(message);
+    $('#install-files').text((level?'Reinstall Patch':'Install Patch')+' · '+target);
+    $('#patch-note').text('Only Install Patch / Reinstall Patch applies your choice.'+
+        (custom?' PrivateSpace currently needs a local Server Manager for lobby and chat.':''));
+}
 function readVersion() {
     let launchBtn = $('#launch-game');
     if (window.interop) {
-        window.interop.isInstalled(function (match) {
+        window.interop.isInstalled(function (match,state) {
+            installedPatch=state;
+            window.interop.tigerLevel().then(level=>{tigerLevel=level;showPatch();}).catch(()=>{});
             gamePatched = !!match;
             if (match) {
                 $('#install-files').html('Re-install');
@@ -211,6 +234,7 @@ function readVersion() {
                 $('#launch-offline').off('click');
             }
             updateOfflineButton(!match);
+            showPatch();
         });
     } else {
         console.log('Client launcher not detected!');
@@ -223,13 +247,21 @@ function readVersion() {
 
 async function installFiles() {
     if (window.interop) {
+        if (installing) return;
+        installing=true;
+        const buttons=$('#install-files,#check-files,#patch-channel,#launch-game,#launch-offline').filter(':enabled');
+        buttons.prop('disabled',true);
+        $('#patch-state').text('Checking patch release…');
         await window.interop.installFiles(
             function (success){
+                installing=false;
+                buttons.prop('disabled',false);
+                showPatch();
                 if(success){
                     ipcRenderer.invoke("showDialog", "Patch completed successfully")
                     location.reload();
                 }
-            }
+            }, message=>$('#patch-state').text(message)
         );
     } else {
         ipcRenderer.invoke("showDialog", 'Client launcher not detected!');
@@ -290,14 +322,10 @@ function getToken(){
 }
 
 function tokenCallbackHandler(err, res, body, successAction, failureAction) {
-    console.log(err);
-    console.log(res);
-    console.log(body);
 
     if (res && res['statusCode'] == 200){
         let json = null;
-        try { json = JSON.parse(body); } catch (e) { console.log(e); }
-        console.log(json);
+        try { json = JSON.parse(body); } catch { /* Invalid response */ }
         if (!json || json['username'] === undefined || json['token'] === undefined){
             //invalid response
             failureAction("Invalid response")
@@ -363,10 +391,9 @@ function debugIfValid(err, res, body){
             ipcRenderer.invoke("showMessageBox", {
                 "title": "Discord Debug",
                 "type": "info",
-                "message": "Discord token contents",
-                "detail": JSON.stringify(json, null, 4)
+                "message": "Discord sign-in verified",
+                "detail": String(json.username)
             });
-            console.log(json)
         }, 
         function(message){
             ipcRenderer.invoke("showMessageBox", {

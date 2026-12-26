@@ -1,12 +1,9 @@
 {
-    "name": "fractured-space-bootstrapper",
-    "version": "2.1.2",
+    "name": "fractured-space-makichika",
+    "version": "2.1.3",
     "description": "Launcher and patcher for playing Fractured Space on community servers",
     "author": "Tigerhacker",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/Tigerhacker/fractured-bootstrapper"
-    },
+    "repository": "https://github.com/Makichika/fractured-bootstrapper",
     "main": "main.js",
     "desktopName": "fractured-space-bootstrapper.desktop",
     "scripts": {
@@ -21,13 +18,12 @@
         "patches:index": "node scripts/patch-index.js",
         "release:zip": "node scripts/release-zip.js create",
         "prepack": "node scripts/check-hashes.js",
-        "prebuild": "node scripts/check-hashes.js",
+        "prebuild": "node --check views/js/installer.js",
         "prebuild:linux": "node scripts/check-hashes.js",
-        "predeploy": "node scripts/check-hashes.js",
-        "postdeploy": "node scripts/release-zip.js create --upload",
+        "predeploy": "node --check views/js/installer.js",
         "predeploy:linux": "node scripts/check-hashes.js",
         "build:linux:wsl": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-linux-wsl.ps1",
-        "deploy": "electron-builder build --win --publish always",
+        "deploy": "electron-builder --win --publish never",
         "deploy:linux": "electron-builder build --linux --publish always"
     },
     "devDependencies": {
@@ -40,14 +36,15 @@
         "winreg": "^1.2.5"
     },
     "build": {
-        "appId": "com.fractured.bootstrapper",
+        "appId": "com.makichika.fractured.bootstrapper",
         "extraResources": [
-            "./data/**"
+            "data/fireline-responses.json"
         ],
         "files": [
             "views/**/*",
             "main.js",
-            "package.json"
+            "package.json",
+            "scripts/lib/zip.js"
         ],
         "protocols": [
             {
@@ -58,14 +55,15 @@
             }
         ],
         "win": {
-            "target": "NSIS"
+            "target": "NSIS",
+            "artifactName": "Makichika-Setup-${version}.${ext}"
         },
         "nsis": {
             "oneClick": true,
             "perMachine": false,
             "allowToChangeInstallationDirectory": false,
             "differentialPackage": true,
-            "shortcutName": "Fractured Space Bootstrapper"
+            "shortcutName": "Fractured Space Makichika"
         },
         "linux": {
             "target": [
@@ -89,9 +87,25 @@
         },
         "appImage": {
             "artifactName": "FracturedSpaceBootstrapper-${arch}.AppImage"
-        }
+        },
+        "productName": "Fractured Space Makichika",
+        "publish": [
+            {
+                "provider": "github",
+                "owner": "Makichika",
+                "repo": "fractured-bootstrapper"
+            }
+        ]
     },
     "allowScripts": {
         "electron@45.2.1": true
+    },
+    "overrides": {
+        "electron-updater": {
+            "semver": "7.8.6"
+        },
+        "conf": {
+            "semver": "7.8.6"
+        }
     }
 }

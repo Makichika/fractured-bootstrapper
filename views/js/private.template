@@ -1,0 +1,613 @@
+(function(){
+  var text={},rows=[
+    ['Connexion au lobby…','Connecting to lobby…','Lobby wird verbunden…','Подключение к лобби…','正在连接大厅…'],
+    ['Réessayer','Retry','Erneut versuchen','Повторить','重试'],
+    ['Fermer','Close','Schließen','Закрыть','关闭'],
+    ['Vagues du jeu','Enemy waves','Gegnerwellen','Волны врагов','敌方波次'],
+    ['Compléter avec des IA','Fill with bots','Mit KI auffüllen','Заполнить ботами','自动补齐电脑'],
+    ['Seules les IA ajoutées participent.','Only the bots you added will play.','Nur hinzugefügte Bots spielen mit.','Играют только добавленные боты.','仅使用已添加的电脑玩家。'],
+    ['Ajoute une IA adverse ou active le remplissage.','Add an enemy bot or enable autofill.','Füge einen Gegner hinzu oder aktiviere das Auffüllen.','Добавьте бота противника или включите заполнение.','请添加敌方电脑或启用自动补齐。'],
+    ['Partie personnalisée','Custom Match','Benutzerdefiniertes Spiel','Пользовательский матч','自定义比赛'],
+    ['Invitez des joueurs, composez les équipes et réglez les IA.','Invite players, set up teams and choose your bots.','Lade Spieler ein, stelle Teams zusammen und wähle die KI.','Приглашайте игроков, собирайте команды и настраивайте ботов.','邀请玩家，组建队伍并设置电脑对手。'],
+    ['IA','AI','KI','ИИ','电脑'],
+    ['PARTIE PRIVÉE','PRIVATE MATCH','PRIVATES SPIEL','ЗАКРЫТЫЙ МАТЧ','私人比赛'],
+    ['Préparation','Lobby','Lobby','Лобби','大厅'],
+    ['Recherche d’un serveur','Finding a server','Serversuche','Поиск сервера','正在查找服务器'],
+    ['Démarrage du serveur','Starting server','Serverstart','Запуск сервера','正在启动服务器'],
+    ['Connexion','Connecting','Verbinden','Подключение','正在连接'],
+    ['Draft','Draft','Schiffsauswahl','Выбор кораблей','选船'],
+    ['En partie','In match','Im Spiel','В матче','比赛中'],
+    ['Fermeture','Closing','Wird geschlossen','Закрытие','正在关闭'],
+    ['Fermer  ×','Close  ×','Schließen  ×','Закрыть  ×','关闭  ×'],
+    ['JOUEURS EN LIGNE','ONLINE PLAYERS','SPIELER ONLINE','ИГРОКИ В СЕТИ','在线玩家'],
+    ['Messages désactivés','Messages disabled','Nachrichten gesperrt','Сообщения отключены','私信已关闭'],
+    ['Choisis un joueur pour lui écrire.','Select a player to send a message.','Wähle einen Spieler für eine Nachricht.','Выберите игрока для переписки.','选择一名玩家发送私信。'],
+    ['Aucun autre joueur connecté','No other players online','Keine weiteren Spieler online','Других игроков в сети нет','暂无其他在线玩家'],
+    ['En groupe','In a group','In Gruppe','В группе','已组队'],
+    ['Disponible','Available','Verfügbar','Свободен','空闲'],
+    ['Inviter','Invite','Einladen','Пригласить','邀请'],
+    ['Invitation envoyée','Invitation sent','Einladung gesendet','Приглашение отправлено','已发送邀请'],
+    ['Message','Message','Nachricht','Написать','私信'],
+    ['Bloquer','Block','Blockieren','Блокировать','屏蔽'],
+    ['Débloquer','Unblock','Freigeben','Разблокировать','解除屏蔽'],
+    ['Fermer mes messages privés','Disable direct messages','Privatnachrichten sperren','Отключить личные сообщения','关闭私信'],
+    ['nouveau(x) message(s)','new message(s)','neue Nachricht(en)','новых сообщений','条新消息'],
+    ['Hors ligne','Offline','Offline','Не в сети','离线'],
+    ['MESSAGE PRIVÉ','DIRECT MESSAGE','PRIVATNACHRICHT','ЛИЧНОЕ СООБЩЕНИЕ','私信'],
+    ['CHAT DU LOBBY','LOBBY CHAT','LOBBY-CHAT','ЧАТ ЛОББИ','大厅聊天'],
+    ['Écrire un message','Type a message','Nachricht schreiben','Введите сообщение','输入消息'],
+    ['Conversation privée','Private conversation','Privates Gespräch','Личная беседа','私聊'],
+    ['Visible par les membres du lobby','Only lobby members can read this chat','Nur für Lobby-Mitglieder','Виден только участникам лобби','仅大厅成员可见'],
+    ['Envoyer','Send','Senden','Отправить','发送'],
+    ['t’invite','invited you','lädt dich ein','приглашает вас','邀请你加入'],
+    ['Accepter','Accept','Annehmen','Принять','接受'],
+    ['Refuser','Decline','Ablehnen','Отклонить','拒绝'],
+    ['RASSEMBLER LES ÉQUIPAGES','ASSEMBLE YOUR CREW','CREW VERSAMMELN','СОБЕРИТЕ ЭКИПАЖ','集结队员'],
+    ['Invite des joueurs. Le lancement ouvre le vote du draft.','Invite players. Starting the match opens the draft vote.','Lade Spieler ein. Beim Start beginnt die Abstimmung im Draft.','Пригласите игроков. При запуске начнётся голосование в драфте.','邀请玩家。开始比赛后将直接进入投票阶段。'],
+    ['Créer un lobby privé','Create private lobby','Private Lobby erstellen','Создать закрытое лобби','创建私人大厅'],
+    ['Quitter le lobby','Leave lobby','Lobby verlassen','Покинуть лобби','离开大厅'],
+    ['Rejoindre','Join','Beitreten','Войти','加入'],
+    ['Verrouiller la partie après lancement','Lock match after launch','Spiel nach dem Start sperren','Закрыть вход после старта','开始后锁定比赛'],
+    ['IA classiques','Classic AI','Klassische KI','Обычный ИИ','经典 AI'],
+    ['IA améliorées · AITest','Upgraded AI · AITest','Verbesserte KI · AITest','Улучшенный ИИ · AITest','增强 AI · AITest'],
+    ['Arrêter le serveur privé','Stop private server','Privaten Server stoppen','Остановить сервер','停止私人服务器'],
+    ['Se reconnecter','Reconnect','Erneut verbinden','Переподключиться','重新连接'],
+    ['ÉQUIPE','TEAM','TEAM','КОМАНДА','队伍'],
+    ['Réservée aux IA','Bots only','Nur für Bots','Только ИИ','仅限 AI'],
+    ['IA automatiques','Auto bots','Automatische Bots','Боты автоматически','自动补位 AI'],
+    ['Places libres','Free slots','Freie Plätze','Свободные места','空位'],
+    ['3v3 indisponible · 3 joueurs ou IA maximum par équipe.','3v3 unavailable · Up to 3 players and bots combined per team.','3v3 nicht verfügbar · Maximal 3 Spieler und Bots zusammen pro Team.','3 на 3 недоступно · До 3 участников в команде, включая ботов.','无法选择 3v3 · 每队最多 3 名成员，含电脑玩家。'],
+    ['absent','away','abwesend','отошёл','离开'],
+    ['← Équipe 1','← Team 1','← Team 1','← Команда 1','← 队伍 1'],
+    ['Équipe 2 →','Team 2 →','Team 2 →','Команда 2 →','队伍 2 →'],
+    ['IA ','AI ','KI ','ИИ ','AI '],
+    ['+ Ajouter une IA','+ Add bot','+ Bot hinzufügen','+ Добавить бота','+ 添加 AI'],
+    ['Facile','Easy','Leicht','Легко','简单'],
+    ['Moyen','Medium','Mittel','Средне','中等'],
+    ['Difficile','Hard','Schwer','Сложно','困难'],
+    ['Parfait','Perfect','Perfekt','Идеально','完美'],
+    ['Lancer la partie','Launch match','Spiel starten','Начать матч','开始比赛'],
+    ['En attente de l’hôte','Waiting for host','Warte auf den Gastgeber','Ожидание организатора','等待房主'],
+    ['Les vaisseaux sont choisis dans le draft.','Ships are picked in the draft.','Schiffe werden im Draft gewählt.','Корабли выбираются в драфте.','进入选船阶段后再选择舰船。'],
+    ['+1 IA','+1 bot','+1 Bot','+1 бот','+1 AI'],
+    ['Ajouter une IA à l’équipe 2 en plus des places affichées.','Add one bot to Team 2 beyond the slots shown.','Ein zusätzlicher Bot für Team 2 außerhalb der angezeigten Plätze.','Добавить в команду 2 одного бота сверх показанных мест.','为第 2 队增加一个电脑玩家，不占用显示的席位。'],
+    ['Une IA supplémentaire rejoint l’équipe 2.','Team 2 gets one extra bot.','Team 2 erhält einen zusätzlichen Bot.','В команде 2 будет один дополнительный бот.','第 2 队将额外增加一个电脑玩家。'],
+    ['Les IA complètent les places libres selon le mode.','Bots fill open slots for the chosen mode.','Bots füllen freie Plätze je nach Spielmodus.','Боты займут свободные места в зависимости от режима.','电脑玩家将根据所选模式填补空位。'],
+    ['Last Stand disponible au vote. Ses vagues remplacent l’équipe adverse.','Last Stand is on the ballot. Fight waves of enemies in this mode.','Last Stand steht zur Wahl. In diesem Modus greifen Gegner in Wellen an.','Доступен режим Last Stand. Противники наступают волнами.','可投票选择 Last Stand，敌人将分波来袭。'],
+    ['Le lobby a changé. Vérifie les équipes.','Lobby updated. Check the teams.','Lobby aktualisiert. Prüfe die Teams.','Лобби изменилось. Проверьте команды.','大厅已更新，请检查队伍。'],
+    ['Équipe complète.','Team full.','Team voll.','Команда заполнена.','队伍已满。'],
+    ['Un participant est hors ligne.','A player is offline.','Ein Spieler ist offline.','Игрок не в сети.','有玩家离线。'],
+    ['Joueur indisponible.','Player unavailable.','Spieler nicht verfügbar.','Игрок недоступен.','玩家不可用。'],
+    ['Patiente quelques secondes.','Wait a few seconds.','Bitte kurz warten.','Подождите немного.','请稍候。'],
+    ['Invitation expirée.','Invitation expired.','Einladung abgelaufen.','Приглашение истекло.','邀请已过期。'],
+    ['Aucun serveur libre ou joueur déjà en partie.','No server free or player already in a match.','Kein Server frei oder Spieler bereits im Spiel.','Нет свободных серверов или игрок уже в матче.','无空闲服务器或玩家已在比赛中。'],
+    ['Partie verrouillée.','Match locked.','Spiel gesperrt.','Вход закрыт.','比赛已锁定。'],
+    ['Équipe réservée aux bots.','Bots only on this team.','Dieses Team ist für Bots reserviert.','Эта команда только для ботов.','此队伍仅限 AI。'],
+    ['Invitation déjà envoyée.','Invitation already sent.','Einladung bereits gesendet.','Приглашение уже отправлено.','已发送邀请。'],
+    ['Lobby fermé.','Lobby closed.','Lobby geschlossen.','Лобби закрыто.','大厅已关闭。'],
+    ['Message vide ou trop long.','Message empty or too long.','Nachricht leer oder zu lang.','Сообщение пустое или слишком длинное.','消息为空或过长。'],
+    ['Échec du lancement. Le lobby reste ouvert.','Launch failed. Lobby stays open.','Start fehlgeschlagen. Lobby bleibt offen.','Ошибка запуска. Лобби остаётся открытым.','启动失败，大厅保持开放。'],
+    ['Délai de connexion dépassé.','Connection timed out.','Zeitüberschreitung.','Время подключения истекло.','连接超时。'],
+    ['Action réservée à l’hôte.','Host only.','Nur für den Gastgeber.','Только для организатора.','仅限房主。'],
+    ['Action refusée','Action rejected','Aktion abgelehnt','Действие отклонено','操作被拒绝'],
+    ['Erreur du serveur','Server error','Serverfehler','Ошибка сервера','服务器错误'],
+    ['Service indisponible','Service unavailable','Dienst nicht verfügbar','Сервис недоступен','服务不可用'],
+    ['Connexion au laboratoire interrompue','Lab connection lost','Testverbindung unterbrochen','Связь с тестовым сервером потеряна','测试连接中断'],
+    ['Recherche du serveur dans le jeu…','Looking for the game server…','Spielserver wird gesucht…','Поиск игрового сервера…','正在查找游戏服务器…'],
+    ['Serveur introuvable. Réessaie la connexion.','Server not found. Try reconnecting.','Server nicht gefunden. Erneut verbinden.','Сервер не найден. Повторите попытку.','未找到服务器，请重新连接。'],
+    ['Connexion à la partie…','Joining match…','Spielbeitritt…','Вход в матч…','正在加入比赛…']
+  ];
+  rows.push(["Accès privé indisponible sur Lifeline. Déverrouille pour lancer une partie publique.", "Private access is not available on Lifeline. Unlock to host a public match.", "Private Spiele sind auf Lifeline nicht verfügbar. Zum öffentlichen Spielen entsperren.", "Закрытые игры недоступны на Lifeline. Снимите ограничение для открытой игры.", "Lifeline 不支持私密对局。请解锁以创建公开对局。"]);
+  rows.forEach(function(r){text[r[0]]=r;});
+  var locales=['fr','en','de','ru','zh'],pos=1;
+  window.PSText=function(k){return Object.prototype.hasOwnProperty.call(text,k)?text[k][pos]:k;};
+  window.PSLang=function(){return locales[pos];};
+  var requested='__GAME_LOCALE__'.toLowerCase().split(/[-_]/)[0];
+  function change(lang){
+    // This UE build reports plain "en" when its French resources are missing.
+    // Keep an explicit French choice for this panel only.
+    if(requested==='fr'&&lang==='en')lang='fr';
+    var i=locales.indexOf(String(lang||'en').toLowerCase().split(/[-_]/)[0]);
+    pos=i<0?1:i;
+    if(window.PSRender)window.PSRender();
+  }
+  change(window.Player&&Player.lang||requested);
+  engine.on('OnSetPlayerLang',change);
+  if(window.utils&&utils.on)utils.on('LanguageSet',function(){change(window.Player&&Player.lang);});
+})();
+
+(function () {
+  'use strict';
+  var T=window.PSText;
+  if (document.getElementById('private-space')) return;
+  var root=document.createElement('div'), style=document.createElement('style');
+  root.id='private-space';
+  style.textContent="#private-space{position:fixed;top:0;left:0;width:100%;height:100%;z-index:200000;pointer-events:none;color:#eee;font:14px 'Noto Sans','DejaVuSans',sans-serif;text-align:left}\n#private-space *{box-sizing:border-box;text-transform:none;white-space:normal;line-height:1.35;letter-spacing:0}\n#private-space button,#private-space select,#private-space input{pointer-events:auto;font:inherit;line-height:1.25;color:#eff8ff;border:1px solid #546168;background:linear-gradient(#2c3438,#12181c);padding:4px 8px;cursor:pointer;margin:0;min-width:0}\n#private-space button:hover,#private-space select:hover{border-color:#e4c988;color:#ffefb9;background-color:#3a3120}\n#private-space button:disabled,#private-space select:disabled{opacity:.64;cursor:default}\n#private-space .ps-title{text-transform:uppercase}\n#private-space .ps-waking{display:-webkit-flex;display:flex;align-items:center;-webkit-align-items:center;max-width:85%;padding:13px 15px;border:1px solid #596468;border-top:2px solid #bd9a57;background:linear-gradient(115deg,#1d272d,#0a0e10);box-shadow:0 6px 24px #000}\n#private-space .ps-waking button{margin-left:15px}\n#private-space .ps-spinner{display:inline-block;width:19px;height:19px;margin-right:12px;border:2px solid #49545a;border-top-color:#f6cb78;border-radius:50%;-webkit-animation:ps-turn .85s linear infinite;animation:ps-turn .85s linear infinite}\n@-webkit-keyframes ps-turn{to{-webkit-transform:rotate(360deg)}}\n@keyframes ps-turn{to{transform:rotate(360deg)}}\n#private-space .ps-shade{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:auto;background:rgba(0,0,0,.49);display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center;-webkit-align-items:center;align-items:center}\n#private-space .ps-screen{position:relative;width:806px;max-width:84%;max-height:82%;overflow:auto;pointer-events:auto;background:#090b0d;border:1px solid #c5cbcd;box-shadow:0 0 0 3px #101214,0 0 0 4px #62696a,0 4px 35px #000}\n#private-space .ps-screen:before{content:'';position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;background:url('images/grid.png') repeat;opacity:.055}\n#private-space .ps-screen.ps-setup{width:684px}\n#private-space .ps-bar,#private-space .ps-cols,#private-space .ps-pilot,#private-space .ps-bot,#private-space .ps-entry,#private-space .ps-actions,#private-space .ps-person,#private-space .ps-variants{display:-webkit-flex;display:flex;position:relative}\n#private-space .ps-bar,#private-space .ps-pilot,#private-space .ps-bot,#private-space .ps-actions,#private-space .ps-person{-webkit-align-items:center;align-items:center}\n#private-space .ps-bar{height:39px;border-bottom:1px solid #434748;background:linear-gradient(to right,#1d2225,#101316 65%,#21282d);padding:0 14px}\n#private-space .ps-title{font-size:15px;letter-spacing:1.7px;color:white;font-weight:bold}\n#private-space .ps-phase{font-size:12px;margin-left:12px;padding-left:12px;border-left:1px solid #555e62;color:#bbc4c8}\n#private-space .ps-close{position:absolute;right:0;top:0;width:44px;height:30px;background:transparent url('images/header/button-close.png') no-repeat center;background-size:61px 44px;border:0;opacity:.82}\n#private-space .ps-close:hover{opacity:1;background-image:url('images/header/button-close-over.png')}\n#private-space .ps-core{width:71%;padding:13px 15px 14px}\n#private-space .ps-roster{width:29%;padding:10px 11px;background:rgba(255,255,255,.038);border-left:1px solid #373b3d;overflow:auto;max-height:60vh}\n#private-space .ps-sub{color:#edd797;font-size:13px;letter-spacing:1px;font-weight:bold;padding:3px 0 6px}\n#private-space .ps-roster>.ps-sub{text-align:center;border-bottom:1px solid #373b3d}\n#private-space .ps-row{padding:7px 0;border-bottom:1px solid #262d30}\n#private-space .ps-muted{color:#a8b2b6;font-size:12px;line-height:1.4}\n#private-space .ps-core>.ps-muted{margin:4px 0}\n#private-space .ps-contact button{font-size:12px;padding:3px 5px;margin:2px 3px 1px 0}\n#private-space .ps-person{padding:1px 0 5px}\n#private-space .ps-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;-webkit-flex:1;flex:1}\n#private-space .ps-led{width:6px;height:6px;margin-right:6px;border-radius:4px;background:#a9df76}\n#private-space .ps-led.ps-busy{background:#ffbb69}\n#private-space .ps-warn{color:#ffb379;font-size:13px;background:#251710;padding:5px 12px}\n#private-space .ps-options{margin:0 0 10px}\n#private-space .ps-check{display:inline-block;cursor:pointer;margin:0 15px 0 0;font-size:13px}\n#private-space .ps-roster .ps-check{margin:11px 0;font-size:12px;color:#c2cacc}\n#private-space .ps-check input{-webkit-appearance:none;appearance:none;background:transparent url('images/ui-elements/checkbox-unchecked.png') center no-repeat;background-size:contain;width:16px;height:16px;padding:0;border:0;vertical-align:middle;margin:0 6px 1px 0}\n#private-space .ps-check input:checked{background-image:url('images/ui-elements/checkbox-checked.png')}\n#private-space .ps-variants button{width:50%;font-size:13px;background:rgba(10,12,14,.6);color:#bac1c4;border-color:#404546;padding:6px}\n#private-space .ps-variants button.ps-gold{border-color:#b69758;background:linear-gradient(to bottom,#4e4329,#221e14);color:#ffedb9;opacity:1}\n#private-space .ps-variants button:hover{border-color:#ffdc88}\n#private-space .ps-teams{margin:11px 0 6px;-webkit-justify-content:space-between;justify-content:space-between}\n#private-space .ps-team{width:49%;border:1px solid #44494d;background:rgba(0,0,0,.28)}\n#private-space .ps-team>.ps-sub{position:relative;letter-spacing:.7px;background:rgba(255,255,255,.05);padding:5px 8px;color:#bddaea;border-bottom:1px solid #42494b}\n#private-space .ps-team+.ps-team>.ps-sub{color:#f4cba7}\n#private-space .ps-count{position:absolute;right:7px;color:#e3e7e8;font-size:12px;font-weight:normal}\n#private-space .ps-team .ps-check{margin:0 0 0 6px;font-size:11px;letter-spacing:0;white-space:nowrap;color:#f4cba7}\n#private-space .ps-team .ps-check input{width:13px;height:13px;margin:0 3px 1px 0}\n#private-space .ps-reserved{color:#a6abad;letter-spacing:0;font-size:10px;margin-left:6px;font-weight:normal}\n#private-space .ps-team .ps-row{min-height:32px;padding:2px 7px 2px 8px;font-size:13px}\n#private-space .ps-owner{background:linear-gradient(to right,rgba(228,184,85,.23),transparent);color:#ffecbe}\n#private-space .ps-insignia{width:18px;height:18px;margin-right:7px;background:url('views/startgame/images/user.png') center no-repeat;background-size:contain;opacity:.78}\n#private-space .ps-bot{color:#a6b0b3}\n#private-space .ps-bot .ps-level{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex:1;flex:1;width:65%;margin-left:9px;padding:2px 4px;font-size:12px;background:#141a1e;border-color:#434c53}\n#private-space option{color:#eee;background:#161c20}\n#private-space .ps-move{margin-left:5px;font:16px 'DejaVuSans',sans-serif;padding:0 4px;line-height:21px;width:27px;color:#c2dbe9}\n#private-space .ps-free,#private-space .ps-empty{display:block;width:100%;padding:6px 4px;text-align:center;background:transparent;border:0;color:#9eb8c6;font-size:12px}\n#private-space .ps-free:hover{background:#232b30;color:white}\n#private-space .ps-empty{color:#92999e;font-size:11px;border-top:1px solid #252b2e}\n#private-space .ps-actions{-webkit-justify-content:center;justify-content:center;margin:10px 0}\n#private-space .ps-launch{display:block;min-width:44%;max-width:75%;text-transform:uppercase;letter-spacing:.6px;padding:8px 14px;color:#fff4db;font-size:14px;font-weight:bold;border:1px solid #ce8c65;border-radius:4px;background:url('views/startgame/images/scan-lines-repeated.png') repeat-x,linear-gradient(#702d1d,#431912);box-shadow:inset 0 0 9px #24100a}\n#private-space .ps-launch:hover{background:linear-gradient(#9c4628,#5a2516);color:#fff;border-color:#ffcb98}\n#private-space .ps-leave{position:absolute;right:0;background:transparent;border:0;text-decoration:underline;color:#abb1b5;font-size:12px;padding:1px 0;max-width:27%}\n#private-space .ps-chat{margin-top:7px}\n#private-space .ps-chat .ps-sub{font-size:11px;letter-spacing:1.1px;color:#b9c9cf;padding:0 0 4px}\n#private-space .ps-messages{height:88px;border:1px solid #3d4447;border-bottom:0;background:rgba(0,0,0,.52);overflow:auto;padding:6px 8px;word-break:break-word}\n#private-space .ps-line{font-size:13px;padding:1px 0;color:#d4dde1;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}\n#private-space .ps-invite .ps-name{display:inline-block;max-width:290px;vertical-align:middle}\n#private-space .ps-author{color:#ebd39b;margin-right:6px;font-weight:bold}\n#private-space .ps-entry{border:1px solid #485054;background:rgba(255,255,255,.06)}\n#private-space .ps-input{-webkit-flex:1;flex:1;width:64%;padding:5px 7px;background:transparent;border:0;cursor:text;font-size:13px}\n#private-space .ps-entry button{border:0;border-left:1px solid #4b565a;font-size:12px}\n#private-space .ps-dock,#private-space .ps-social{position:absolute;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);pointer-events:auto}\n#private-space .ps-dock{display:flex;align-items:center;bottom:10px;height:40px;background:rgba(7,11,14,.86);border:1px solid #485259}\n#private-space .ps-online{height:100%;padding:0 12px 0 42px;font-size:14px;letter-spacing:1px;border:0;background:transparent url('views/startgame/images/user.png') 11px center/21px no-repeat;white-space:nowrap}\n#private-space .ps-who{display:flex;align-items:center;text-align:left;width:100%;padding:9px;border:0;border-bottom:1px solid #30383c;background:transparent}\n#private-space .ps-dock .ps-who{width:120px;height:80%;border-left:1px solid #474f54;border-bottom:0}\n#private-space .ps-who:hover,#private-space .ps-online:hover{background-color:#25323a;color:white}\n#private-space .ps-who.ps-chosen{background:#393120;color:#ffe5a7}\n#private-space .ps-badge{border-radius:8px;display:inline-block;background:#fdac51;color:#120c05;padding:1px 5px;font-size:12px;margin:0 5px;font-weight:bold}\n#private-space .ps-social{bottom:59px;width:610px;max-width:90%;max-height:70%;overflow:auto;background:#0a0d0f;border:1px solid #acb6bc;box-shadow:0 0 0 3px #101214,0 0 0 4px #62696a,0 4px 35px #000}\n#private-space .ps-contacts{width:38%;padding:8px 10px 12px;border-right:1px solid #38434a;background:#14181b}\n#private-space .ps-contacts .ps-check{font-size:12px;margin:12px 0 0}\n#private-space .ps-list{height:164px;overflow:auto}\n#private-space .ps-conversation{width:62%;padding:13px 15px}\n#private-space .ps-direct{margin:0}\n#private-space .ps-direct .ps-messages{height:120px}\n#private-space .ps-block{display:block;margin:6px 0 0 auto;font-size:12px;border:0;color:#a8b2b6;background:none}\n#private-space .ps-invite{position:absolute;right:2%;top:19%;padding:8px 12px;background:#0a0c0e;border:1px solid #abb8bd;pointer-events:auto}\n#private-space .ps-feature{height:112px;position:relative;background:linear-gradient(to top,#090b0d,rgba(8,10,12,.06)),url('views/startgame/images/bg-custom.png') center no-repeat;background-size:cover}\n#private-space .ps-feature .ps-sub{position:absolute;bottom:2px;left:10px;color:#fff}\n#private-space .ps-setup .ps-launch{max-width:100%;margin:12px auto 2px}\n@media (max-width:1250px),(max-height:720px){\n #private-space .ps-screen{width:680px;max-height:85%}\n #private-space .ps-screen.ps-setup{width:570px}\n #private-space .ps-bar{height:32px}\n #private-space .ps-core,#private-space .ps-roster{padding:8px}\n #private-space .ps-messages{height:62px}\n #private-space .ps-team .ps-row{min-height:27px}\n #private-space .ps-reserved{font-size:9px}\n #private-space .ps-team>.ps-sub{padding:4px;font-size:11px}\n #private-space .ps-person .ps-muted{font-size:10px}\n #private-space .ps-options,#private-space .ps-teams,#private-space .ps-actions{margin:4px 0}\n}\n\n#private-space .ps-level-menu{position:fixed;z-index:20;overflow:auto;pointer-events:auto;background:#10181d;border:1px solid #899ca5;box-shadow:0 4px 12px #000}\n#private-space .ps-level-menu button{display:block;width:100%;text-align:left;font-size:12px;padding:4px 6px;border:0;background:#10181d}\n#private-space .ps-level-menu .ps-current{color:#ffdc95;background:#313130}\n#private-space .ps-level-menu button:hover,#private-space .ps-level-menu button:focus{background:#324959;color:white}\n";
+  document.head.appendChild(style);document.body.appendChild(root);
+  var state=null,open=false,busy=false,last='',notice='',chatDraft='',joining=false;
+  var social=false,active='',drafts=Object.create(null),read=Object.create(null),unread=Object.create(null);
+  var caption='Partie personnalisée',description='Invitez des joueurs, composez les équipes et réglez les IA.';
+  function tileStrings(){
+    return {PSCustomTitle:T(caption),PSCustomInfo:T(description)};
+  }
+  window.PSCustomTile=function(){
+    var labels=tileStrings();
+    Object.assign(utils.l10n.defaults,labels);
+    utils.l10n.applyStrings(labels,null,true);
+    return {Id:'customMatch',Name:'PSCustomTitle',Description:'PSCustomInfo',
+      Image:'views/gamemodes/images/wide/quickplay.png',headerL10n:'PSCustomTitle',
+      IsLocked:false,RecommendedStatus:false,IsBeta:false,IsNew:false,IsLegacy:false};
+  };
+  var reception=null,waking=false,failed=false,visit=0,offer=null;
+  function releaseDesk(desk){
+    if(!desk)return;
+    var x=new XMLHttpRequest();
+    x.open('POST','http://127.0.0.1:'+desk.port+'/lobby',true);
+    x.send(JSON.stringify({auth:desk.ticket,op:'dismiss'}));
+  }
+  function dismiss(){
+    visit++;open=false;waking=false;failed=false;offer=null;
+    var old=reception;reception=null;releaseDesk(old);render();
+  }
+  function wake(){
+    if(!open||waking)return;
+    var id=++visit,x=new XMLHttpRequest();
+    waking=true;failed=false;notice='';render();
+    function failure(){
+      if(id!==visit)return;
+      waking=false;failed=true;render();
+    }
+    x.onerror=x.ontimeout=failure;
+    x.open('POST','http://127.0.0.1:18980/private',true);x.timeout=4500;
+    x.onload=function(){
+      if(x.status!==200)return failure();
+      var desk;
+      try{desk=JSON.parse(x.responseText);}catch(ignore){return failure();}
+      if(!desk||typeof desk.port!=='number'||desk.port%1||desk.port<1||desk.port>65535||!desk.ticket)return failure();
+      if(!open||id!==visit){releaseDesk(desk);return;}
+      reception=desk;
+      function ready(){
+        if(!open||id!==visit)return;
+        if(busy){setTimeout(ready,60);return;}
+        request('poll',{},function(){
+          if(!open||id!==visit)return;
+          waking=false;
+          if(!offer&&!state.room){request('create');return;}
+          render();
+          if(offer){var key=offer;offer=null;request('accept',{id:key});}
+        });
+      }
+      ready();
+    };
+    x.send(JSON.stringify({op:'wake',auth:'__DEVICE_KEY__'}));
+  }
+  window.PSOpenCustom=function(){
+    social=false;open=true;
+    if(!reception)wake();else render();
+  };
+  var errors={online_locked:"Accès privé indisponible sur Lifeline. Déverrouille pour lancer une partie publique.",stale:'Le lobby a changé. Vérifie les équipes.',full:'Équipe complète.',offline:'Un participant est hors ligne.',
+    unavailable:'Joueur indisponible.',slow:'Patiente quelques secondes.',expired:'Invitation expirée.',busy:'Aucun serveur libre ou joueur déjà en partie.',
+    locked:'Partie verrouillée.',pve:'Équipe réservée aux bots.',pending:'Invitation déjà envoyée.',closed:'Lobby fermé.',
+    enemy:'Ajoute une IA adverse ou active le remplissage.',
+    message:'Message vide ou trop long.',launch:'Échec du lancement. Le lobby reste ouvert.',timeout:'Délai de connexion dépassé.',owner:'Action réservée à l’hôte.'};
+  var levels=['AICaptainEasy1','AICaptainEasy2','AICaptainEasy3','AICaptainMedium1','AICaptainMedium2','AICaptainMedium3','AICaptainHard1','AICaptainHard2','AICaptainHard3','GenericLabelPerfectAI'];
+  var phases={lobby:'Préparation',queued:'Recherche d’un serveur',starting:'Démarrage du serveur',connect:'Connexion',draft:'Draft',match:'En partie',closing:'Fermeture'};
+  function e(tag,p,cls,txt) {
+    var el=document.createElement(tag);if(cls)el.className=cls;
+    if(txt!==undefined)el.textContent=T(txt);
+    p.appendChild(el);return el;
+  }
+  function btn(p,label,fn,cls) {
+    var el=e('button',p,cls,label);el.setAttribute('data-private',label);el.onclick=function(ev){ev.stopPropagation();fn();};return el;
+  }
+  function named(id) {
+    for(var i=0;i<state.users.length;i++)if(state.users[i].id===id)return state.users[i].name;
+    return T('Hors ligne');
+  }
+  function request(op,data,done) {
+    data=data||{};
+    if(state&&state.room&&!data.room){data.rev=state.room.rev;data.room=state.room.id;}
+    if(busy){
+      if(op!=='poll')setTimeout(function(){request(op,data,done);},90);
+      return;
+    }
+    var desk=open?reception:null;
+    if(!desk&&['poll','dm','privacy','read','block','decline','reconnect'].indexOf(op)===-1)return;
+    if(op==='poll'&&!desk&&window.Player&&typeof Player.Name==='string')data.name=Player.Name;
+    data.op=op;data.auth=desk?desk.ticket:'__DEVICE_KEY__';
+    busy=true;
+    var x=new XMLHttpRequest();
+    x.open('POST',desk?'http://127.0.0.1:'+desk.port+'/lobby':'http://127.0.0.1:18980/private',true);x.timeout=4500;
+    function unavailable(){
+      busy=false;
+      if(desk&&desk===reception){
+        reception=null;failed=true;waking=false;
+      }
+      notice='Service indisponible';render();
+    }
+    x.onerror=x.ontimeout=unavailable;
+    x.onload=function(){
+      busy=false;
+      if(desk&&desk!==reception)return;
+      if(x.status!==200)return unavailable();
+      var s;
+      try{s=JSON.parse(x.responseText);}catch(ignore){return unavailable();}
+      if(!s||!Array.isArray(s.users)||!Array.isArray(s.mail)||!Array.isArray(s.offers)||!Array.isArray(s.open))
+        return unavailable();
+      if(op!=='poll'&&op!=='read')notice=s.error?(errors[s.error]||'Action refusée'):'';
+      if(state&&state.room&&(!s.room||s.room.id!==state.room.id))chatDraft='';
+      state=s;
+
+      if(!s.error&&done)done();
+      updateConnection(s);
+      var key=JSON.stringify(s);
+      if(key!==last||op!=='poll'){last=key;render();}
+    };
+    x.send(JSON.stringify(data));
+  }
+  // Bind to the assigned native session only. Coherent may expose just the server name.
+  var searchId=0,waitId=0,waitingFor='',launchedRoom='';
+  function matchingServer(rows,room){
+    if(!Array.isArray(rows)||!room||!/^PrivateSpace(0[1-9]|[12][0-9]|3[012])$/.test(room.instance))return;
+    if(typeof room.session!=='string'||!room.session)return;
+    var expected='Makichika custom servers ['+room.instance.slice(-2)+']';
+    if(room.server_name&&room.server_name!==expected)return;
+    var found=rows.filter(function(row){return row&&row.Name===expected;});
+    if(found.length!==1)return;
+    var row=found[0],id=row.SessionId||row.SessionID||row.session_id;
+    if(id&&String(id).toLowerCase()!==room.session.toLowerCase())return;
+    if(typeof row.Index!=='number'||row.Index<0||row.Index%1||row.IsFull||row.Joinable===false)return;
+    return row;
+  }
+  function pending(room){
+    return room&&(room.phase==='starting'||room.phase==='queued');
+  }
+  function canJoin(){
+    return open&&state&&state.room&&launchedRoom===state.room.id&&(state.room.phase==='connect'||state.reconnect);
+  }
+  function updateConnection(s){
+    var room=s.room;
+    if(!room||room.phase==='lobby'||room.id!==launchedRoom||!open){
+      launchedRoom='';waitingFor='';waitId++;joining=false;searchId++;
+      if(open&&room&&room.phase==='connect')joining='retry';
+      return;
+    }
+    if(pending(room)){
+      if(waitingFor!==room.id){
+        waitingFor=room.id;
+        var id=++waitId;
+        setTimeout(function(){
+          if(id===waitId&&pending(state.room)){
+            joining='retry';notice=errors.timeout;render();
+          }
+        },90000);
+      }
+    }else{
+      waitingFor='';waitId++;
+      if(!canJoin()){
+        if(joining||room&&room.error)notice='';
+        joining=false;searchId++;
+      }else if(!joining)connect();
+    }
+  }
+  function connect(){
+    joining=true;notice='Recherche du serveur dans le jeu…';render();
+    var n=0,id=++searchId;
+    function refresh(){
+      if(id!==searchId||!canJoin()||joining!==true)return;
+      if(++n>10){notice='Serveur introuvable. Réessaie la connexion.';joining='retry';render();return;}
+      engine.call('Sessions_Refresh');setTimeout(refresh,4000);
+    }
+    refresh();
+  }
+  engine.on('Sessions_AddSessions',function(rows){
+    if(joining!==true||!canJoin())return;
+    var row=matchingServer(rows,state.room);
+    if(!row)return;
+    var id=searchId;
+    joining='travel';notice='Connexion à la partie…';render();
+    engine.call('Sessions_JoinServer',row.Index,row.Name,false);
+    setTimeout(function(){
+      if(id===searchId&&joining==='travel'&&canJoin()){
+        joining='retry';notice=errors.timeout;render();
+      }
+    },18000);
+  });
+  function progress(room){
+    if(!open||!room||launchedRoom!==room.id||room.error||joining==='retry'||(!pending(room)&&!joining))return false;
+    var mask=e('div',root,'ps-shade'),small=e('div',mask,'ps-waking');
+    e('span',small,'ps-spinner');
+    e('span',small,'',joining?notice:phases[room.phase]);
+    btn(small,'Fermer',dismiss,'ps-leave');
+    return true;
+  }
+
+  function section(p,t){return e('div',p,'ps-sub',t);}
+  function chat(p,other) {
+    var messages=other?state.mail:state.room.chat;
+    p=e('div',p,other?'ps-chat ps-direct':'ps-chat');
+    section(p,other?T('MESSAGE PRIVÉ')+' · '+named(other):'CHAT DU LOBBY');
+    var box=e('div',p,'ps-messages');
+    messages.forEach(function(m){
+      if(other&&m.other!==other)return;
+      var line=e('div',box,'ps-line');
+      e('span',line,'ps-author').textContent=m.name+'   ';
+      line.appendChild(document.createTextNode(m.text));
+    });
+    if(!box.firstChild)e('div',box,'ps-muted',other?'Conversation privée':'Visible par les membres du lobby');
+    box.scrollTop=box.scrollHeight;
+    var entry=e('div',p,'ps-entry'),input=e('input',entry,'ps-input');
+    input.type='text';input.id=other?'ps-dm':'ps-chat';input.maxLength=240;
+    input.placeholder=T('Écrire un message');input.value=other?(drafts[other]||''):chatDraft;
+    input.oninput=function(){if(other)drafts[other]=input.value;else chatDraft=input.value;};
+    function send(){if(!input.value.trim())return;
+      var sent=input.value;
+      request(other?'dm':'chat',{to:other,text:sent},function(){
+        if(other){if(drafts[other]===sent)delete drafts[other];}
+        else if(chatDraft===sent)chatDraft='';
+      });
+    }
+    input.onkeydown=function(ev){ev.stopPropagation();if(ev.keyCode===13){ev.preventDefault();send();}};
+    btn(entry,'Envoyer',send);
+  }
+  function check(p,t,key,checked,enabled){
+    var l=e('label',p,'ps-check'),i=e('input',l);i.type='checkbox';i.checked=checked;i.disabled=!enabled;
+    i.setAttribute('data-option',key);
+    i.onchange=function(){request(key,{value:i.checked});};e('span',l,'',t);
+    return l;
+  }
+  function invite(p,o){
+    var line=e('div',p,'ps-row');
+    e('span',line,'ps-name').textContent=o.name+' '+T('t’invite')+' · '+o.seconds+' s ';
+    btn(line,'Accepter',function(){
+      if(open&&reception)request('accept',{id:o.id});
+      else {offer=o.id;window.PSOpenCustom();}
+    },'ps-gold');
+    btn(line,'Refuser',function(){request('decline',{id:o.id});});
+  }
+  var levelBot=null,resumeLevels=null,levelMenu=null,levelTrigger=null;
+  function levelLabel(i){
+    return (i+1)+' · '+T(['Facile','Moyen','Difficile','Parfait'][Math.floor(i/3)]);
+  }
+  function closeLevels(){
+    if(levelMenu&&levelMenu.parentNode)levelMenu.parentNode.removeChild(levelMenu);
+    if(levelTrigger)levelTrigger.setAttribute('aria-expanded','false');
+    levelBot=levelMenu=levelTrigger=resumeLevels=null;
+  }
+  function showLevels(trigger,t,b){
+    levelBot=b.id;levelTrigger=trigger;
+    trigger.setAttribute('aria-expanded','true');
+    var rect=trigger.getBoundingClientRect(),menu=levelMenu=e('div',root,'ps-level-menu');
+    menu.style.left=rect.left+'px';menu.style.width=rect.width+'px';
+    levels.forEach(function(k,i){
+      var item=btn(menu,levelLabel(i),function(){
+        closeLevels();
+        if(i!==b.level)request('level',{team:t,id:b.id,level:i});
+      },i===b.level?'ps-current':'');
+      item.setAttribute('data-level',i+1);
+      try{
+        var nativeLabel=utils.l10n.get(k);
+        if(nativeLabel&&nativeLabel!==k)item.title=nativeLabel;
+      }catch(ignore){}
+    });
+    var below=window.innerHeight-rect.bottom,above=rect.top;
+    menu.style.maxHeight=(Math.max(below,above)-6)+'px';
+    menu.style.top=(below>=menu.offsetHeight||below>=above?rect.bottom:above-menu.offsetHeight)+'px';
+  }
+  document.addEventListener('mousedown',function(ev){
+    if(levelMenu&&!levelMenu.contains(ev.target)&&!levelTrigger.contains(ev.target))closeLevels();
+  },true);
+  window.addEventListener('resize',closeLevels);
+  function team(p,t,r,host){
+    var col=e('div',p,'ps-team'),humans=r.people.filter(function(h){return h.team===t;});
+    var limit=r.capacity;
+    var heading=section(col,T('ÉQUIPE')+' '+(t+1));
+    if(t&&r.selected==='horde'){
+      e('span',heading,'ps-reserved','Vagues du jeu');
+      return;
+    }
+    if(t&&r.pve){
+      e('span',heading,'ps-reserved','Réservée aux IA');
+      check(heading,'+1 IA','extra',r.extra,host).title=T('Ajouter une IA à l’équipe 2 en plus des places affichées.');
+    }
+    e('span',heading,'ps-count',(humans.length+r.bots[t].length)+' / '+limit);
+    humans.forEach(function(h){
+      var row=e('div',col,'ps-row ps-pilot'+(h.id===r.owner?' ps-owner':''));
+      e('span',row,'ps-insignia');
+      e('span',row,'ps-name').textContent=h.name+(h.online?'':' · '+T('absent'));
+      if(host&&!r.pve){
+        var move=btn(row,t?'← Équipe 1':'Équipe 2 →',function(){request('move',{to:h.id,team:1-t});},'ps-move');
+        move.title=move.textContent;move.textContent=t?'←':'→';
+      }
+    });
+    r.bots[t].forEach(function(b){
+      var row=e('div',col,'ps-row ps-bot',T('IA')+' ');
+      var trigger=btn(row,levelLabel(b.level)+(host?'  ▾':''),function(){
+        if(levelBot===b.id){closeLevels();return;}
+        closeLevels();
+        showLevels(trigger,t,b);
+      },'ps-level');
+      trigger.disabled=!host;
+      trigger.setAttribute('aria-expanded','false');
+      if(host&&levelBot===b.id)resumeLevels=function(){showLevels(trigger,t,b);};
+      if(host)btn(row,'−',function(){request('remove',{team:t,id:b.id});},'ps-move');
+    });
+    var remaining=limit-humans.length-r.bots[t].length;
+    if(host&&remaining>0){
+      btn(col,'+ Ajouter une IA',function(){request('add',{team:t,level:levels.length-1});},'ps-free');
+    }
+    if(remaining>0)e('div',col,'ps-empty',(r.fill&&r.selected!=='horde'?T('IA automatiques'):T('Places libres'))+'  × '+remaining);
+  }
+  function status(person){
+    if(person.phase==='match'||person.phase==='draft')return phases[person.phase];
+    return person.busy?'En groupe':'Disponible';
+  }
+  function talk(person){
+    if(open)dismiss();
+    social=true;active=person.id;notice='';render();
+    var input=document.getElementById('ps-dm');if(input)input.focus();
+  }
+  function toggleSocial(){
+    if(open)dismiss();
+    social=!social;notice='';render();
+  }
+  function contact(p,person,short){
+    var who=btn(p,'Message',function(){talk(person);},'ps-who'+(active===person.id&&social?' ps-chosen':''));
+    who.textContent='';who.title=person.name+' · '+T(status(person));
+    e('span',who,'ps-led'+(person.busy?' ps-busy':''));
+    e('span',who,'ps-name').textContent=person.name;
+    if(unread[person.id])e('span',who,'ps-badge',String(unread[person.id]));
+    if(!short)e('span',who,'ps-muted',status(person));
+  }
+  function socialMenu(offset){
+    var footer=document.querySelector('.view-footer');
+    if(!footer||!footer.offsetWidth)return;
+    var players=state.users.filter(function(p){return !p.blocked;});
+    var current=players.filter(function(p){return p.id===active;})[0];
+    if(!current)active='';
+    unread=Object.create(null);
+    var total=0,through=0;
+    state.mail.forEach(function(m){
+      if(m.seen||m.by===state.me||m.seq<=(read[m.other]||0))return;
+      if(social&&m.other===active&&current.dm&&!state.privacy){through=m.seq;return;}
+      if(players.some(function(p){return p.id===m.other;})){
+        unread[m.other]=(unread[m.other]||0)+1;total++;
+      }
+    });
+    if(through){read[active]=through;request('read',{to:active,through:through});}
+    var dock=e('div',root,'ps-dock');
+    var label=btn(dock,'JOUEURS EN LIGNE',toggleSocial,'ps-online');
+    label.textContent+='  ·  '+players.length;
+    if(total)e('span',label,'ps-badge',String(total));
+    players.slice().sort(function(a,b){return (unread[b.id]||0)-(unread[a.id]||0);})
+      .slice(0,innerWidth<1250?1:3).forEach(function(person){contact(dock,person,true);});
+    if(!social)return;
+    var box=e('div',root,'ps-social'),bar=e('div',box,'ps-bar');
+    e('div',bar,'ps-title','JOUEURS EN LIGNE');
+    e('div',bar,'ps-phase',String(players.length));
+    var close=btn(bar,'Fermer  ×',toggleSocial,'ps-close');close.title=close.textContent;close.textContent='';
+    if(notice)e('div',box,'ps-warn',notice);
+    var cols=e('div',box,'ps-cols'),left=e('div',cols,'ps-contacts'),right=e('div',cols,'ps-conversation');
+    var list=e('div',left,'ps-list');
+    if(!state.users.length)e('div',list,'ps-muted','Aucun autre joueur connecté');
+    state.users.forEach(function(person){
+      if(person.blocked){
+        var row=e('div',list,'ps-person');
+        e('span',row,'ps-name').textContent=person.name;
+        btn(row,'Débloquer',function(){request('block',{to:person.id});});
+      }else contact(list,person,false);
+    });
+    list.scrollTop=offset;
+    check(left,'Fermer mes messages privés','privacy',state.privacy,true);
+    if(current){
+      if(current.dm&&!state.privacy)chat(right,active);
+      else e('div',right,'ps-muted','Messages désactivés');
+      btn(right,'Bloquer',function(){delete drafts[active];request('block',{to:current.id});},'ps-block');
+    }else e('div',right,'ps-muted','Choisis un joueur pour lui écrire.');
+  }
+  function restoreInput(id,caret){
+    if(id!=='ps-dm'&&id!=='ps-chat')return;
+    var next=document.getElementById(id);
+    if(next){next.focus();try{next.setSelectionRange(caret,caret);}catch(ignore){}}
+  }
+  function render(){
+    var focus=document.activeElement,restore=focus&&focus.id,caret=focus&&focus.type==='text'?focus.selectionStart:0;
+    var pane=root.querySelector('.ps-screen,.ps-list'),offset=pane?pane.scrollTop:0;
+    resumeLevels=null;
+    if(!open||!state||!state.room||state.room.phase!=='lobby'||waking||failed)closeLevels();
+    root.textContent='';
+    if(open&&(waking||failed)){
+      var mask=e('div',root,'ps-shade'),small=e('div',mask,'ps-waking');
+      if(!failed)e('span',small,'ps-spinner');
+      e('span',small,'',failed?'Service indisponible':'Connexion au lobby…');
+      if(failed)btn(small,'Réessayer',wake,'ps-gold');
+      btn(small,'Fermer',dismiss,'ps-leave');
+      return;
+    }
+    if(!state)return;
+    var r=state.room,host=r&&r.owner===state.me,can=host&&r.phase==='lobby';
+    if(!open){
+      socialMenu(offset);
+      if(state.offers.length)invite(e('div',root,'ps-invite'),state.offers[0]);
+      restoreInput(restore,caret);
+      return;
+    }
+    if(progress(r))return;
+    var shade=e('div',root,'ps-shade');
+    var box=e('div',shade,'ps-screen'+(r?'':' ps-setup'));
+    shade.onclick=function(ev){if(ev.target===shade)dismiss();};
+    var bar=e('div',box,'ps-bar');
+    e('div',bar,'ps-title',caption);
+    e('div',bar,'ps-phase',r?T(phases[r.phase]):state.name);
+    var close=btn(bar,'Fermer  ×',dismiss,'ps-close');
+    close.title=close.textContent;close.textContent='';
+    if(notice||(r&&r.error))e('div',box,'ps-warn',notice||errors[r.error]||'Erreur du serveur');
+    var columns=e('div',box,'ps-cols ps-body'),main=e('div',columns,'ps-core'),list=e('div',columns,'ps-roster');
+    section(list,'JOUEURS EN LIGNE');
+    if(!state.users.length)e('div',list,'ps-muted','Aucun autre joueur connecté');
+    state.users.forEach(function(person){
+      var row=e('div',list,'ps-row ps-contact');
+      var name=e('div',row,'ps-person');
+      e('span',name,'ps-led'+(person.busy?' ps-busy':''));
+      e('span',name,'ps-name').textContent=person.name;
+      e('span',name,'ps-muted',status(person));
+      if(can&&!person.busy&&!person.blocked){
+        if(person.invited)e('div',row,'ps-muted','Invitation envoyée');
+        else btn(row,'Inviter',function(){request('invite',{to:person.id});});
+      }
+    });
+    state.offers.forEach(function(o){invite(main,o);});
+    if(!r){
+      var art=e('div',main,'ps-feature');
+      section(art,'RASSEMBLER LES ÉQUIPAGES');
+      e('div',main,'ps-row','Invite des joueurs. Le lancement ouvre le vote du draft.');
+      btn(main,'Créer un lobby privé',function(){request('create');},'ps-launch');
+      state.open.forEach(function(instance){btn(main,T('Rejoindre')+' '+instance,function(){request('join',{instance:instance});});});
+      return;
+    }
+    if(r.phase==='lobby'){
+      var options=e('div',main,'ps-options');
+      check(options,'PvE','pve',r.pve,can);check(options,'Verrouiller la partie après lancement','locked',r.locked,can);
+      if(r.pve)check(options,'Compléter avec des IA','fill',r.fill,can);
+      var variants=e('div',main,'ps-variants');
+      ['classic','upgraded'].forEach(function(ai,i){
+        var option=btn(variants,i?'IA améliorées · AITest':'IA classiques',function(){request('ai',{value:ai});},ai===r.ai?'ps-gold':'');
+        option.disabled=!can;
+      });
+    }else{
+
+      if((joining==='retry'&&canJoin())||r.phase==='draft'||r.phase==='match')btn(main,'Se reconnecter',function(){launchedRoom=r.id;if(r.phase==='connect')connect();else request('reconnect',{},function(){joining=false;});});
+    }
+    var teams=e('div',main,'ps-cols ps-teams');team(teams,0,r,can);team(teams,1,r,can);
+    if(r.phase==='lobby'){
+      var rule=r.extra?'Une IA supplémentaire rejoint l’équipe 2.':r.fill?'Les IA complètent les places libres selon le mode.':
+        r.pve?'Seules les IA ajoutées participent.':'Les vaisseaux sont choisis dans le draft.';
+      e('div',main,'ps-muted',r.allow3v3?rule:'3v3 indisponible · 3 joueurs ou IA maximum par équipe.');
+      if(r.pve&&r.fill&&!r.extra&&!r.bots[0].length&&!r.bots[1].length)e('div',main,'ps-muted','Last Stand disponible au vote. Ses vagues remplacent l’équipe adverse.');
+      if(can&&r.locked)e('div',main,'ps-muted',errors.online_locked);
+      var actions=e('div',main,'ps-actions');
+      if(can)btn(actions,'Lancer la partie',function(){
+        if(!open||!state.room||state.room.phase!=='lobby'||state.room.locked)return;
+        launchedRoom=state.room.id;request('start');
+      },'ps-launch').disabled=r.locked;
+      else e('div',actions,'ps-muted','En attente de l’hôte');
+      btn(actions,'Quitter le lobby',function(){request('leave');},'ps-leave');
+      chat(main,null);
+    }
+    restoreInput(restore,caret);
+    box.scrollTop=offset;
+    if(resumeLevels)resumeLevels();else closeLevels();
+    box.onscroll=closeLevels;
+  }
+  window.PSRender=function(){
+    if(window.utils&&utils.l10n&&utils.l10n.defaults.PSCustomTitle)utils.l10n.applyStrings(tileStrings(),null,true);
+    render();
+  };
+  document.addEventListener('keydown',function(ev){
+    if(levelMenu&&ev.keyCode===27){ev.preventDefault();ev.stopPropagation();closeLevels();return;}
+    if((open||social)&&ev.keyCode===27){ev.preventDefault();ev.stopPropagation();social=false;dismiss();}
+  },true);
+  if(window.utils&&utils.on)utils.on('ViewShown',function(){if(!open)setTimeout(render,0);});
+  window.addEventListener('beforeunload',function(){releaseDesk(reception);});
+  request('poll');setInterval(function(){if(!waking)request('poll');},900);
+})();

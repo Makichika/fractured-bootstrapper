@@ -1,45 +1,14 @@
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
-const { shell, ipcRenderer } = require('electron')
-
+const { ipcRenderer } = require('electron');
 const steam = require('./find-steam.js');
-const { resolveGamePaths } = require('./game-folder.js');
+const settings = require('./settings');
 const bootstrapperPaks = require('./bootstrapper-paks.js');
-
-const patchManifest = require('./patch_manifest.js')
-const dataMapping = patchManifest.dataMapping;
-
-// Packaged: <install>/resources/data (electron-builder extraResources). Dev: <repo>/data
-function dataDir() {
-    const packaged = path.join(process.resourcesPath || '', 'data');
-    if (process.resourcesPath && fs.existsSync(packaged)) return packaged;
-    return path.join(__dirname, '..', '..', 'data');
-}
-
-function sha256File(file) {
-    return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
-// Where each patched file goes in this install. Folders are never created: see resolveGamePath().
-function resolveTargets(directory) {
-    return resolveGamePaths(directory, dataMapping.map((v) => v.dest), { createDirs: patchManifest.createDirs });
-}
-
-function showMissingFolders(message, errors) {
-    ipcRenderer.invoke("showMessageBox", {
-        "title": " ",
-        "type": "error",
-        "message": message,
-        "detail": `${errors.join("\n\n")}\n\nThe game install looks incomplete or damaged. Verify the game files in Steam (Properties > Installed Files), then try again.`
-    });
-}
-
-// A shipped pak in BootstrapperPaks/ the user disabled (renamed to .pak.disabled) stays disabled.
-function targetPath(v, paths) {
-    const p = paths[v.dest];
-    return p && bootstrapperPaks.isInFolder(v.dest) ? bootstrapperPaks.installPath(p) : p;
-}
+const source = require('./patch-source');
+const patch = require('./patch-install');
+const profile = path.join(process.env.LOCALAPPDATA || require('os').homedir(),'PrivateSpace');
+const locale = () => settings.sotreGet('game_language') || 'en';
+const selected = () => settings.sotreGet('patch_channel')==='makichika'?'makichika':'tiger';
 
 // Paks in BootstrapperPaks/ that the bootstrapper didn't install (mods, leftovers) can change
 // gameplay or break online play; tell the user which ones are active and how to turn them off.
@@ -59,55 +28,6 @@ function warnExtraPaks(directory) {
 }
 
 // Returns false (nothing copied) if a target folder is missing
-function replaceFiles(directory) {
-    const { paths, create, errors } = resolveTargets(directory);
-    if (errors.length) {
-        showMissingFolders("Patch not installed", errors);
-        return false;
-    }
-    const src = dataDir();
-    try {
-        // Only the folders listed in patch_manifest.js createDirs, parents first
-        create.forEach((d) => {
-            if (!fs.existsSync(d)) fs.mkdirSync(d);
-        });
-        dataMapping.forEach((v) => {
-            fs.copyFileSync(path.join(src, v.src), targetPath(v, paths));
-        });
-    }catch (e){
-        alert("Patching failed: \n"+e)
-        console.log(e);
-    }
-    return true;
-}
-
-function validateFiles(directory) {
-    checkDirectXRedist()
-
-    const { paths } = resolveTargets(directory);
-    let errors = [];
-    let valid = [];
-    dataMapping.forEach((v) => {
-        let hash = null;
-        try {
-            if (!paths[v.dest]) throw new Error(`No path for ${v.dest}`);
-            hash = sha256File(targetPath(v, paths));
-            if(hash != v.sha256){
-                errors.push(v.dest);
-            }else{
-                valid.push(v.dest);
-            }
-        }catch (e){
-            errors.push(v.dest);
-            console.log(e);
-        }
-        console.log(v.dest, hash, v.sha256);
-    });
-    console.log(errors);
-    console.log(valid);
-    return [errors, valid];
-}
-
 function checkDirectXRedist(){
     // Only meaningful on Windows; Proton ships its own d3dx9
     if (process.platform !== 'win32') return;
@@ -120,95 +40,48 @@ function checkDirectXRedist(){
     }
 }
 
-function writeManifest(directory) {
-    let manifestData = {
-        version: patchManifest.patchLevel,
-        status: "ok"
-    };
-    try {
-        fs.writeFileSync(directory + '/bootlegger.json', JSON.stringify(manifestData));
-    }catch (e){
-        alert(`Error: Failed to write out ${path.join(directory, 'bootlegger.json')}`);
-        return false;
-    }
 
-    return true;
+function failure(e) {
+    ipcRenderer.invoke('showMessageBox',{title:'Patch',type:'error',message:'Patch operation failed',detail:e.message});
 }
-
-function dirtyManifest(directory) {
-    let manifestData = {
-        version: patchManifest.patchLevel,
-        status: "dirty"
-    };
-    fs.writeFileSync(directory + '/bootlegger.json', JSON.stringify(manifestData));
-}
-
-function readManifest(directory) {
-    try {
-        let manifestData = JSON.parse(fs.readFileSync(directory + '/bootlegger.json'));
-        return manifestData.version;
-    } catch (ex) {
-        return "0";
-    }
-}
-
-module.exports.install = function (callback) {
-    steam((folder) => {
-        let success = true;
-        // alert("DEBUG ENABLED: FILES WILL NOT BE PATCHED")
-        if (!replaceFiles(folder)) {
-            callback(false);
-            return;
-        }
-        const [errors, valid] = validateFiles(folder);
-        if(errors.length > 0){
-            ipcRenderer.invoke("showMessageBox", {
-                "title": " ",
-                "type": "error",
-                "message": "Patch failed to install",
-                "detail": `Failed to patch ${errors.length} of ${valid.length+errors.length} files\n\n${errors.join("\n")}\n\nMake sure the game is closed and try again`
-            });
-            success = false;
-        }else{
-            if (! writeManifest(folder)){
-                success = false;
-            }
-        }
-        if (success) warnExtraPaks(folder);
-        callback(success);
+let busy=false;
+module.exports.install = function(callback, status) {
+    if (busy) return;
+    busy=true;
+    const channel=selected();
+    steam(async folder=>{
+        let success=false;
+        try {
+            if (!folder) throw Error('Select your Fractured Space folder first.');
+            const root=path.resolve(folder);
+            const {checkGameFolder}=require('./game-folder');
+            if (!checkGameFolder(root).ok) throw Error('Select the Steam Space folder containing Engine, launcher and spacegame.');
+            patch.recover(root,profile);
+            const installed=patch.current(root,profile);
+            const bundle=await source.load(path.join(profile,'patch-cache'),channel,installed.level,status);
+            status('Installing and verifying…');
+            patch.install(root,profile,channel,locale(),bundle);
+            success=true;
+            checkDirectXRedist();
+            warnExtraPaks(root);
+        } catch(e) { failure(e); }
+        finally { busy=false; callback(success); }
     });
 };
-
-module.exports.validate = function (callback) {
-    steam((folder) => {
-        const folderErrors = resolveTargets(folder).errors;
-        if (folderErrors.length) {
-            showMissingFolders("Patch failed to validate", folderErrors);
-            return;
-        }
-        const [errors, valid] = validateFiles(folder);
-        if(errors.length > 0){
-            ipcRenderer.invoke("showMessageBox", {
-                "title": " ",
-                "type": "error",
-                "message": "Patch failed to validate",
-                "detail": `${errors.length} mismatched files found (out of ${valid.length+errors.length} files\n\n${errors.join("\n")}\n\nYou should re-install the patch`
-            });
-        }else{
-            ipcRenderer.invoke("showMessageBox", {
-                "title": " ",
-                "type": "info",
-                "message": "Patch validated",
-                "detail": `All ${valid.length} files match`
-            });
-        }
-        warnExtraPaks(folder);
+module.exports.validate = function() {
+    steam(folder=>{
+        try {
+            if (!folder) throw Error('Select your game folder first.');
+            const errors=patch.validate(path.resolve(folder),profile,locale());
+            if (errors.length) throw Error('Reinstall the patch to repair: '+errors.join(', '));
+            ipcRenderer.invoke('showMessageBox',{title:'Patch',type:'info',message:'Patch validated successfully'});
+        } catch(e) { failure(e); }
     });
 };
-
-
-module.exports.isInstalled = function (callback) {
-    steam((folder) => {
-        callback(patchManifest.patchLevel === readManifest(folder));
+module.exports.isInstalled = function(callback) {
+    steam(folder=>{
+        const state=folder ? patch.current(path.resolve(folder),profile) : {ready:false,level:0};
+        callback(state.ready,state);
     });
 };
+module.exports.tigerLevel = async () => (await source.latest()).level;

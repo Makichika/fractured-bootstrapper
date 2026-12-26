@@ -45,9 +45,13 @@ ipcMain.handle("showOpenDialog", async (e, options) => {
     return await dialog.showOpenDialog(mainWindow, options);
 });
 
-ipcMain.handle("openExternalBrowser", (e, url) => {
-    return shell.openExternal(url);
-});
+function openTrustedLink(address) {
+    const target = new URL(address);
+    if (!['discordapp.com','discord.com','lifeline.returnvector.net','github.com','www.patreon.com','www.microsoft.com'].includes(target.hostname)
+        || target.protocol !== 'https:' || target.username || target.password || target.port) return;
+    return shell.openExternal(target.href);
+}
+ipcMain.handle('openExternalBrowser', (_, address) => openTrustedLink(address));
 
 // Opens a local folder in the file manager (creating it first if asked)
 ipcMain.handle("openPath", async (e, dir, create) => {
@@ -126,7 +130,6 @@ if (!gotTheLock) {
         // logEverywhere("commandLineLen: "+ commandLine.length)
         // logEverywhere("protoUrl: "+ protoUrl)
         // logEverywhere(commandLine)
-        console.log("commandLine", commandLine)
 
 
         // Someone tried to run a second instance, we should focus our window.
@@ -165,11 +168,10 @@ async function createWelcomeWindow () {
     mainWindow.removeMenu();
 
     // The window has full Node access, so never let it navigate to or open remote pages
-    mainWindow.webContents.on('will-navigate', (e, navUrl) => {
-        if (!navUrl.startsWith('file://')) e.preventDefault();
-    });
-    mainWindow.webContents.setWindowOpenHandler(({ url: openUrl }) => {
-        if (/^https?:\/\//i.test(openUrl)) shell.openExternal(openUrl);
+    mainWindow.webContents.on('will-navigate', e => e.preventDefault());
+    mainWindow.webContents.on('will-redirect', e => e.preventDefault());
+    mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
+        openTrustedLink(target);
         return { action: 'deny' };
     });
 
