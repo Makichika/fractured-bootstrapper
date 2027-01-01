@@ -25,6 +25,14 @@ try {
         const state=patch.current(root,profile);
         assert.equal(state.ready,true);
         assert.equal(state.channel,channel);
+        const solo=path.join(root,'spacegame/Binaries/Win64/spserver.exe');
+        const base=bundle.mapping.find(v=>v.dest.endsWith('/spserver.exe'));
+        assert.equal(hash(solo),channel==='makichika'
+            ? 'b11bee79c1c8b49a4fe56c2ef6dc242f857d6c61e12ff11393736aef0331d74c' : base.sha256);
+        if(channel==='makichika'){
+            assert(read(file).includes('Hull cap 10,000,000'));
+            assert(read(file).includes('Plafond de coque 10 000 000'));
+        }
         assert.deepEqual(patch.validate(root,profile,'fr-FR'),[]);
     };
     switchTo('tiger');

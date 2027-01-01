@@ -432,7 +432,7 @@ local function contribution(a,slot,label)
  return saved[slot]
 end
 local function setContribution(a,slot,label,key,delta)
- if delta~=delta or math.abs(delta)>(slot==0 and 100000 or 1000) then return 'LIMIT' end
+ if delta~=delta or math.abs(delta)>(slot==0 and 10000000 or 1000) then return 'LIMIT' end
  if math.abs(delta)<.000001 then delta=0 end
  local r=applyStatus(a,label,delta==0 and 1 or 7200,{{key,delta}})
  if r=='ADDED' then
@@ -445,13 +445,29 @@ end
 local function changeHull(a,n,reset)
  local label='Fleet Admin Hull'
  local old=contribution(a,0,label)
- local initial=a.h:GetMaxHealth()-old
+ local current=a.h:GetMaxHealth()
+ local initial=current-old
+ -- A saturated max can hide upgrades. Measure the actual base without our
+ -- modifier in this same game-thread callback, before a downward change.
+ local measure=not reset and current==10000000 and old>0 and n>=1000 and n<current
+ if measure then
+  local result=setContribution(a,0,label,'MaxHealth',0)
+  if result~='ADDED' then return result end
+  initial=a.h:GetMaxHealth()
+  if n<initial*.25 then
+   setContribution(a,0,label,'MaxHealth',old)
+   return 'LIMIT'
+  end
+ end
  if reset then
   if old==0 then return 'UNCHANGED' end
   n=initial
- elseif n<1000 or n>100000 or n<initial*.25 then return 'LIMIT' end
+ elseif n<1000 or n>10000000 or n<initial*.25 then return 'LIMIT' end
  local r=setContribution(a,0,label,'MaxHealth',n-initial)
- if r=='ADDED' then limit[a.id]={max=math.floor(n+.5),expires=os.time()+2} end
+ if r=='ADDED' then
+  if reset then n=a.h:GetMaxHealth() end
+  limit[a.id]={max=math.floor(n+.5),expires=os.time()+2}
+ elseif measure then setContribution(a,0,label,'MaxHealth',old) end
  return r
 end
 local function targetDelta(n,live,old,target)
@@ -888,7 +904,7 @@ local function readStats(data)
  local n=0
  for token in (data:sub(5)..','):gmatch('(.-),') do
   local x=tonumber(token)
-  if n>19 or not x or (x~=0 and (x<(n==0 and 1000 or 100) or x>(n==0 and 100000 or 1000000))) then return end
+  if n>19 or not x or (x~=0 and (x<(n==0 and 1000 or 100) or x>(n==0 and 10000000 or 1000000))) then return end
   values[n]=x;n=n+1
  end
  if n==20 then return values end
@@ -1144,7 +1160,7 @@ local function execute(data,actors,gm,right)
  local token,seq,op,id,n,x,y,tail=data:match('^(%x+%-%d+) (%d+) (%l+) (%d+) (%-?%d+) (%-?%d+) (%-?%d+)(.*)$')
  if token~=launch..'-'..round then return end
  seq,id,n,x,y=tonumber(seq),tonumber(id),tonumber(n),tonumber(x),tonumber(y)
- if seq<=ack or seq>sequence or sequence-seq>4 or math.abs(n)>1000000 or math.abs(x)>5000000 or math.abs(y)>5000000 then return end
+ if seq<=ack or seq>sequence or sequence-seq>4 or math.abs(n)>((op=='hp' or op=='reset') and 10000000 or 1000000) or math.abs(x)>5000000 or math.abs(y)>5000000 then return end
  ack=seq
  if right~='control' then message='DENIED';return end
  local a=actors[id]
@@ -1308,7 +1324,10 @@ local function tick()
    if mx==plan.max then
     if hp>mx then a.h:SetHealth(mx);hp,mx=health(a) end
     limit[id]=nil
-   elseif os.time()>plan.expires then message='CHECK';limit[id]=nil end
+   elseif os.time()>plan.expires then
+    if hp>mx and mx>0 then a.h:SetHealth(mx);hp,mx=health(a) end
+    message='CHECK';limit[id]=nil
+   end
   end
   local guid=guidOf(a)
   if fleet.respawn[tag(a)] then out[#out+1]='R '..id end

@@ -42,6 +42,27 @@ function safe(file) {
 // menu.plan verifies the original from the backup against the pinned base.
 const browser='views/startgame/startgame-script.js';
 const browserDest='spacegame/Content/UIResources/frontend/'+browser;
+const soloDest='spacegame/Binaries/Win64/spserver.exe';
+const stockSolo='0867f0d175a0ced06a25024a12efdd06cc5f80f72b00357e135b8c6c9febde73';
+const highHullSolo='b11bee79c1c8b49a4fe56c2ef6dc242f857d6c61e12ff11393736aef0331d74c';
+function soloHull(bytes) {
+    const digest=sha(bytes);
+    if(digest===highHullSolo)return bytes;
+    if(digest!==stockSolo || bytes.readUInt32LE(0x2961b0)!==0x1f4fd50 ||
+            bytes.readFloatLE(0x21e5304)!==100000 || bytes.readFloatLE(0x2729728)!==10000000)
+        throw Error('Unsupported solo server build');
+    // Limit both modified and raw hulls, including post-modifier bonuses.
+    // Same class lookup with RAX as index, RDX as table. Keep the proxy return.
+    const output=Buffer.from(bytes);
+    Buffer.from('74414902','hex').copy(output,0x2961b0);
+    Buffer.from('50','hex').copy(output,0x2961d9);
+    Buffer.from('44','hex').copy(output,0x2961e5);
+    Buffer.from('25','hex').copy(output,0x296201);
+    Buffer.from('488b91880000004c3904c27518488b8ba0060000e885f61200f30f5805d507f301f30f59f00f28c60f287424304883c4405beb10cccc','hex').copy(output,0x296202);
+    Buffer.from('f30f5d05da404902c3','hex').copy(output,0x296246);
+    if(sha(output)!==highHullSolo)throw Error('Solo hull verification failed');
+    return output;
+}
 function validate(root,profile,locale) {
     const info=read(root);
     const {paths}=targets(root);
@@ -50,6 +71,7 @@ function validate(root,profile,locale) {
     const planned=info.channel==='makichika' ? new Map(menu.plan(root,profile,'makichika',locale)) : null;
     dataMapping.forEach((v,i)=>{
         let digest=info.version===patchLevel?v.sha256:info.hashes?.[i];
+        if(planned && v.dest===soloDest)digest=highHullSolo;
         if (planned && v.dest===browserDest) {
             if (info.version!==patchLevel || digest!==menu.base[browser] || !planned.has(paths[i]))
                 throw Error('Unsupported server browser patch');
@@ -78,7 +100,7 @@ function recover(root,profile) {
     if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid recovery ID');
     const ui=path.join(root,'spacegame/Content/UIResources/frontend');
     const allowed=new Set([...targets(root).paths,path.join(root,'bootlegger.json'),
-        ...fleet.entries(root,profile).map(row=>row.file),
+        ...fleet.entries(root,profile).map(row=>row.file),...fleet.backups(profile),
         ...[...Object.keys(menu.base),menu.script].map(k=>path.join(ui,k)),
         ...Object.keys(menu.base).map(k=>path.join(profile,'frontend-backup',path.basename(k))),
         path.join(profile,'desktop.json'),path.join(profile,'installed.json')]);
@@ -108,6 +130,16 @@ function install(root,profile,channel,locale,patch) {
     const meta={version:patch.level,status:'ok',channel,hashes:patch.mapping.map(v=>v.sha256)};
     if (channel==='makichika') Object.assign(meta,{revision:menu.revision,fleet:extra.owned});
     const list=patch.menuOnly ? [] : patch.mapping.map((v,i)=>({file:paths[i],get:v.read,digest:v.sha256}));
+    if(channel==='makichika'){
+        const index=patch.mapping.findIndex(v=>v.dest===soloDest);
+        if(index<0 || patch.mapping[index].sha256!==stockSolo)throw Error('Unexpected solo server source');
+        const file=paths[index];
+        const input=patch.menuOnly ? ()=>fs.readFileSync(file) : patch.mapping[index].read;
+        const item={file,get:()=>soloHull(input()),digest:highHullSolo};
+        if(patch.menuOnly)list.push(item);
+        else list[index]=item;
+        meta.hashes[index]=highHullSolo;
+    }
     writes.push([path.join(root,'bootlegger.json'),Buffer.from(JSON.stringify(meta))]);
     for (const [file,data] of writes) {
         const index=list.findIndex(item=>item.file===file);
@@ -167,7 +199,7 @@ function upgrade(root,profile,locale) {
         if(!fs.existsSync(paths[i]))return false;
         const bytes=fs.readFileSync(paths[i]);
         const digest=sha(bytes);
-        return digest===v.sha256 || (v.dest===browserDest && planned.has(paths[i]) &&
+        return digest===v.sha256 || (v.dest===soloDest && digest===highHullSolo) || (v.dest===browserDest && planned.has(paths[i]) &&
             (digest===sha(planned.get(paths[i])) || menu.groupedBrowser(bytes)));
     }))return false;
     install(root,profile,'makichika',locale,{mapping:dataMapping,level:patchLevel,menuOnly:true});

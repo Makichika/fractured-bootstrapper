@@ -9,10 +9,10 @@ var matchRules=(function(groups){
     "Selected players can edit both teams. Profiles stay on their PC.":["Ausgewählte Spieler können beide Teams bearbeiten. Profile bleiben lokal.","Выбранные игроки могут менять обе команды. Профили хранятся на их ПК.","获准玩家可修改双方队伍。预设保存在各自电脑上。"],
     "Team":["Team","Команда","队伍"],
     "Single map":["Eine Karte","Одна карта","单张地图"],
-    "Hull cap 100,000":["Maximum 100.000","Предел 100 000","上限 100,000"],
+    "Hull cap 10,000,000":["Maximum 10.000.000","Предел 10 000 000","上限 10,000,000"],
     "Applies if that mode wins the vote":["Wenn dieser Modus gewinnt","Если этот режим выиграет голосование","该模式投票获胜后生效"],
     "Upgrade every X levels":["Upgrade alle X Stufen","Улучшение каждые X уровней","每 X 级升级一次"],
-    "Hull cap: 100,000":["Rumpflimit 100.000","Предел прочности 100 000","舰体上限 100,000"],
+    "Hull cap: 10,000,000":["Rumpflimit 10.000.000","Предел прочности 10 000 000","舰体上限 10,000,000"],
     "Name required · max 20 presets":["Name erforderlich · max. 20","Нужно имя · максимум 20","请输入名称 · 最多 20 个"],
     "Map & teams": [
         "Karte und Teams",
@@ -439,7 +439,7 @@ function permissions(r){
 function teamRow(a,p,f){
         var line=e('div',p,'ps-ruleline ps-pair'),title=e('div',line,'ps-key',label(f.label));
         line.setAttribute('data-rule',f.pair);
-        if(f.key==='hullPct')e('div',title,'ps-unavailable',tr('Plafond de coque 100 000','Hull cap 100,000'));
+        if(f.key==='hullPct')e('div',title,'ps-unavailable',tr('Plafond de coque 10 000 000','Hull cap 10,000,000'));
         [f,fields[f.pair+'2']].forEach(function(field){
             var k=field.key,v=a.data,caption=tr('Équipe','Team')+' '+field.team;
             var col=e('div',line,'ps-team-col');
@@ -491,7 +491,7 @@ function teamRow(a,p,f){
             x=f.base;
             hint(tr('À valider','Pending'));
         }
-        if(k==='hullPct')hint(tr('Plafond de coque 100 000','Hull cap: 100,000'));
+        if(k==='hullPct')hint(tr('Plafond de coque 10 000 000','Hull cap: 10,000,000'));
         var locked=f.pending||!a.edit||a.sending||(f.requires&&!v[f.requires]);
         function hint(s){e('span',name,'ps-unavailable',s);}
         function update(value){v[k]=value;a.message='';refresh(a);}

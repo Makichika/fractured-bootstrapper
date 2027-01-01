@@ -838,9 +838,9 @@ local function profileFile(loading)
   local data,i={},0
   for word in (body:sub(4)..','):gmatch('([^,]*),') do
    local v=tonumber(word)
-   if not v or i>#attributes or #word>7 then return end
+   if not v or i>#attributes or #word>(i==0 and 8 or 7) then return end
    if v~=0 then
-    if v<(i==0 and 1000 or 100) or v>(i==0 and 100000 or 1000000) then return end
+    if v<(i==0 and 1000 or 100) or v>(i==0 and 10000000 or 1000000) then return end
     data[i]=v
    end
    i=i+1
@@ -902,7 +902,7 @@ local function stats(x,a)
  local n=ui.stat
  local key='stat'..n
  local scale=n==0 and 1 or 100
- local low,high=n==0 and 1000 or 100,n==0 and 100000 or 1000000
+ local low,high=n==0 and 1000 or 100,n==0 and 10000000 or 1000000
  local value=n==0 and a.mx or a.live[n]
  local suffix=n==0 and ' HP' or '%'
  local build=ui.build
@@ -913,7 +913,7 @@ local function stats(x,a)
  end
  local function apply(reset)
   if reset then build[n]=nil end
-  if n==0 then send(reset and 'reset' or 'hp',a.id,current())
+  if n==0 then send(reset and 'reset' or 'hp',a.id,reset and 0 or current())
   elseif reset or (value and current()) then send('stat',a.id,n,reset and 0 or current(),4)
   else ui.notice='NO LIVE READING' end
  end
@@ -990,7 +990,7 @@ local live=value and formatted(value,scale)..suffix or 'N/A'
   text(c+358,y+8,display(build[i]),build[i] and gold or muted,.57)
   region(c,y,480,42,function()
    ui.stat=i;ui.confirm=nil
-   if build[i] or v then beginNumber('stat'..i,build[i] or v,i==0 and 1000 or 100,i==0 and 100000 or 1000000,factor,function(num) build[i]=num end) end
+   if build[i] or v then beginNumber('stat'..i,build[i] or v,i==0 and 1000 or 100,i==0 and 10000000 or 1000000,factor,function(num) build[i]=num end) end
   end)
  end
  box(658,751,970,2,edge)
