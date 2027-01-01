@@ -1,6 +1,6 @@
 {
     "name": "fractured-space-makichika",
-    "version": "2.1.4",
+    "version": "2.2.0",
     "description": "Launcher and patcher for playing Fractured Space on community servers",
     "author": "Tigerhacker",
     "repository": "https://github.com/Makichika/fractured-bootstrapper",
@@ -39,6 +39,7 @@
         "appId": "com.makichika.fractured.bootstrapper",
         "extraResources": [
             "data/fireline-responses.json",
+            {"from": "fleet", "to": "fleet"},
             {
                 "from": "build/social.json",
                 "to": "social.json"

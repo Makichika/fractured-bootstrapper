@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { sha } = require('./patch-source');
 const menu = require('./custom-menu');
+const fleet = require('./fleet-install');
 const { resolveGamePaths } = require('./game-folder');
 const paks = require('./bootstrapper-paks');
 const { createDirs,patchLevel,dataMapping } = require('./patch_manifest');
@@ -37,17 +38,28 @@ function safe(file) {
     const st=fs.lstatSync(file,{throwIfNoEntry:false});
     if (st && (!st.isFile() || st.nlink!==1)) throw Error('Linked or invalid target: '+file);
 }
+// One patch asset also receives a deterministic Makichika menu edit.
+// menu.plan verifies the original from the backup against the pinned base.
+const browser='views/startgame/startgame-script.js';
+const browserDest='spacegame/Content/UIResources/frontend/'+browser;
 function validate(root,profile,locale) {
     const info=read(root);
     const {paths}=targets(root);
     const errors=[];
     if (info.status!=='ok' || !Number.isSafeInteger(info.version) || info.version<patchLevel) errors.push('bootlegger.json');
+    const planned=info.channel==='makichika' ? new Map(menu.plan(root,profile,'makichika',locale)) : null;
     dataMapping.forEach((v,i)=>{
-        const digest=info.version===patchLevel?v.sha256:info.hashes?.[i];
+        let digest=info.version===patchLevel?v.sha256:info.hashes?.[i];
+        if (planned && v.dest===browserDest) {
+            if (info.version!==patchLevel || digest!==menu.base[browser] || !planned.has(paths[i]))
+                throw Error('Unsupported server browser patch');
+            digest=sha(planned.get(paths[i]));
+        }
         if (!fs.existsSync(paths[i]) || sha(fs.readFileSync(paths[i]))!==digest) errors.push(v.dest);
     });
     if (info.channel==='makichika') {
-        for (const [file,buf] of menu.plan(root,profile,'makichika',locale)) {
+        errors.push(...fleet.validate(root,profile));
+        for (const [file,buf] of planned) {
             if (buf && (!fs.existsSync(file) || sha(fs.readFileSync(file))!==sha(buf))) errors.push(path.basename(file));
         }
     } else if (fs.existsSync(path.join(root,'spacegame/Content/UIResources/frontend',menu.script))) {
@@ -66,6 +78,7 @@ function recover(root,profile) {
     if (!/^[a-f0-9]{32}$/.test(id)) throw Error('Invalid recovery ID');
     const ui=path.join(root,'spacegame/Content/UIResources/frontend');
     const allowed=new Set([...targets(root).paths,path.join(root,'bootlegger.json'),
+        ...fleet.entries(root,profile).map(row=>row.file),
         ...[...Object.keys(menu.base),menu.script].map(k=>path.join(ui,k)),
         ...Object.keys(menu.base).map(k=>path.join(profile,'frontend-backup',path.basename(k))),
         path.join(profile,'desktop.json'),path.join(profile,'installed.json')]);
@@ -86,17 +99,37 @@ function install(root,profile,channel,locale,patch) {
     const {paths,create}=targets(root);
     if (!['tiger','makichika'].includes(channel) || (channel==='makichika' && patch.level!==patchLevel))
         throw Error('Unsupported patch selection');
-    const writes=menu.plan(root,profile,channel,locale);
+    const browserEntry=patch.mapping.find(v=>v.dest===browserDest);
+    const bytes=channel==='makichika' && !patch.menuOnly ? browserEntry.read() : undefined;
+    const writes=menu.plan(root,profile,channel,locale,bytes);
+    const previous=read(root);
+    const extra=fleet.plan(root,profile,channel,previous.channel==='makichika' && previous.fleet,safe);
+    writes.push(...extra.writes);
     const meta={version:patch.level,status:'ok',channel,hashes:patch.mapping.map(v=>v.sha256)};
-    if (channel==='makichika') meta.revision=menu.revision;
+    if (channel==='makichika') Object.assign(meta,{revision:menu.revision,fleet:extra.owned});
     const list=patch.menuOnly ? [] : patch.mapping.map((v,i)=>({file:paths[i],get:v.read,digest:v.sha256}));
     writes.push([path.join(root,'bootlegger.json'),Buffer.from(JSON.stringify(meta))]);
-    for (const [file,data] of writes) list.push({file,get:()=>data,digest:data && sha(data)});
+    for (const [file,data] of writes) {
+        const index=list.findIndex(item=>item.file===file);
+        const next={file,get:()=>data,digest:data && sha(data)};
+        if (index<0) list.push(next);
+        else {
+            if (patch.mapping[index]?.dest!==browserDest || !data)
+                throw Error('Unexpected duplicate patch target');
+            if (channel==='makichika') {
+                if (list[index].digest!==menu.base[browser] || sha(list[index].get())!==menu.base[browser])
+                    throw Error('Unexpected original server browser');
+                list[index]=next;
+            }
+            // Tiger already supplies this file. Keep its own verified bytes.
+        }
+    }
     for (const item of list) {
         safe(item.file);
         item.exists=fs.existsSync(item.file);
     }
     for (const dir of create) if (!fs.existsSync(dir)) fs.mkdirSync(dir);
+    for (const [file,data] of extra.writes) if (data) fs.mkdirSync(path.dirname(file),{recursive:true});
     if (writes.length>1) fs.mkdirSync(path.join(profile,'frontend-backup'),{recursive:true});
     const id=crypto.randomBytes(16).toString('hex');
     const journal=path.join(root,'.makichika-install.json');
@@ -125,9 +158,14 @@ function upgrade(root,profile,locale) {
     if(info.version!==patchLevel || info.status!=='ok' || (info.channel && info.channel!=='makichika')
         || (info.revision||0)>=menu.revision || !fs.existsSync(path.join(root,'spacegame/Content/UIResources/frontend',menu.script)))return false;
     // Validate the existing installation before touching only its known menu files.
-    menu.plan(root,profile,'makichika',locale);
+    const planned=new Map(menu.plan(root,profile,'makichika',locale));
     const {paths}=targets(root);
-    if(!dataMapping.every((v,i)=>fs.existsSync(paths[i]) && sha(fs.readFileSync(paths[i]))===v.sha256))return false;
+    if(!dataMapping.every((v,i)=>{
+        if(!fs.existsSync(paths[i]))return false;
+        const digest=sha(fs.readFileSync(paths[i]));
+        return digest===v.sha256 || (v.dest===browserDest && planned.has(paths[i]) &&
+            digest===sha(planned.get(paths[i])));
+    }))return false;
     install(root,profile,'makichika',locale,{mapping:dataMapping,level:patchLevel,menuOnly:true});
     return true;
 }

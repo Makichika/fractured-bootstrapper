@@ -100,7 +100,22 @@ function bridge(config,profile,name,localPort=PORT) {
     const {secret}=JSON.parse(fs.readFileSync(path.join(profile,'desktop.json')));
     if(!/^[\w-]{43}$/.test(secret) || !name || typeof name!=='string')throw fail();
     const session=new Session(config,profile,name.slice(0,48));
+    const fleet=require('./fleet-bridge')(new Session(config,profile,name.slice(0,48)));
     const ticket=crypto.randomBytes(32).toString('base64url');
+    // The Coherent draft is a different page from the hangar. Pass only the
+    // confirmed room's ban mask to it, independently of Fleet permissions.
+    const draftKey=crypto.createHmac('sha256',secret).update('draft-read-v2').digest('base64url');
+    let active=null,trip=null,publicDrafts=null,observed=0;
+    function observeRoom(result){
+        if(!result||result.error||!Object.hasOwn(result,'room'))return;
+        const r=result.room;
+        active=r&&/^PrivateSpace0[12]$/.test(r.instance)&&r.session&&
+            ['connect','draft'].includes(r.phase)&&r.people?.some(p=>p.id===result.me)?r:null;
+        publicDrafts=result.publicDrafts;observed=Date.now();
+        if(trip?.slot){
+            if(publicDrafts?.[trip.slot]!==trip.mask)trip=null;
+        }else if(!active||active.session!==trip?.session||active.id!==trip?.id)trip=null;
+    }
     const local=http.createServer({maxHeaderSize:4096,requestTimeout:5000,headersTimeout:4000},async(req,res)=>{
         const origin=req.headers.origin||'null';
         const allowed=origin==='null'||/^coui:\/\/[a-zA-Z0-9._:/-]+$/.test(origin);
@@ -114,7 +129,7 @@ function bridge(config,profile,name,localPort=PORT) {
         try {
             const h=req.headers;
             if(req.socket.remoteAddress!==HOST || h.host!==HOST+':'+local.address().port ||
-                !['/private','/lobby'].includes(req.url) || !allowed || h['sec-fetch-site']==='cross-site' ||
+                !['/private','/lobby','/draft'].includes(req.url) || !allowed || h['sec-fetch-site']==='cross-site' ||
                 (origin==='null' && h['sec-fetch-mode']))return reply(403);
             if(req.method==='OPTIONS')return reply(204);
             if(req.method!=='POST'||h['transfer-encoding']||!(+h['content-length']<=4096))return reply(400);
@@ -122,7 +137,27 @@ function bridge(config,profile,name,localPort=PORT) {
             req.setEncoding('utf8');
             for await(const part of req)body+=part;
             const obj=JSON.parse(body);
+            if(req.url==='/draft'){
+                if(obj?.auth!==draftKey||obj.op!=='draft')return reply(403);
+                if(!trip||Date.now()>trip.until)return reply(200,{});
+                trip.until=Math.min(trip.until,Date.now()+6000);
+                return reply(200,{mask:trip.mask});
+            }
             if(!obj || obj.auth!==(req.url==='/private'?secret:ticket))return reply(403);
+            if(obj.op==='publicDraft'){
+                const mask=publicDrafts?.[obj.slot];
+                if(req.url!=='/private'||!/^PrivateSpace0[12]$/.test(obj.slot)||Date.now()-observed>5000||
+                    !Number.isSafeInteger(mask)||mask<1||mask>=2**36)return reply(409);
+                trip={slot:obj.slot,mask,until:Date.now()+90000};
+                return reply(200,{mask});
+            }
+            if(obj.op==='prepareDraft'){
+                const mask=active?.rules?.shipBans;
+                if(req.url!=='/lobby'||!active||active.id!==obj.room||active.session!==obj.session||
+                   !Number.isSafeInteger(mask)||mask<0||mask>=2**36)return reply(409);
+                trip={id:active.id,session:active.session,mask,until:Date.now()+180000};
+                return reply(200,{mask});
+            }
             delete obj.auth;
             delete obj.name;
             if(obj.op==='dismiss')return reply(200,{});
@@ -130,20 +165,28 @@ function bridge(config,profile,name,localPort=PORT) {
                 await session.send({op:'poll'});
                 return reply(200,{ticket,port:local.address().port});
             }
-            reply(200,await session.send(obj));
+            if(obj.op==='fleet')return reply(403,{});
+            const result=await session.send(obj);
+            observeRoom(result);
+            fleet.observe(result);
+            reply(200,result);
         }catch{reply(503);}
     });
     local.maxConnections=8;
     local.setTimeout(5500,s=>s.destroy());
-    local.once('error',()=>session.close());
+    local.once('error',()=>{fleet.close();session.close();});
     local.listen(localPort,HOST);
-    return {local,close(){session.close();local.close();local.closeAllConnections();}};
+    return {local,close(){fleet.close();session.close();local.close();local.closeAllConnections();}};
 }
 function start(profile,name) {
     const config=JSON.parse(fs.readFileSync(path.join(process.resourcesPath,'social.json'),'utf8'));
     if(config.port!==7786 || !require('node:net').isIPv4(config.host))throw fail();
     const local=path.join(profile,'gateway','host.pem');
-    if(fs.existsSync(local) && fs.readFileSync(local,'utf8')===config.ca)config.host='192.168.1.200';
+    if(fs.existsSync(local) && fs.readFileSync(local,'utf8')===config.ca){
+        const addresses=Object.values(require('node:os').networkInterfaces()).flat()
+            .filter(a=>!a.internal && a.family==='IPv4' && /^192\.168\./.test(a.address));
+        if(addresses.length===1)config.host=addresses[0].address;
+    }
     return bridge(config,profile,name);
 }
 module.exports={start,bridge,Session};

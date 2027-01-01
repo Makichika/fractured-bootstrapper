@@ -139,6 +139,10 @@ module.exports = function (options, callback) {
 };
 
 function launchWindows(folder, args, callback) {
+    // Local FleetConsole profiles are shared by solo and online, including offline launches.
+    try {
+        fs.mkdirSync(path.join(process.env.LOCALAPPDATA,'PrivateSpace','Fleet'),{recursive:true});
+    } catch { console.warn('FleetConsole local storage unavailable'); }
     const exePath = resolveGamePath(folder, GAME_EXE).path || path.join(folder, GAME_EXE);
     console.log("Launching", exePath);
 

@@ -9,11 +9,24 @@ This community fork of [Tiger's launcher](https://github.com/Tigerhacker/fractur
 3. Close the game and click **Install Patch** or **Reinstall Patch**. Use **Check patch** to verify it. Choose Tiger and reinstall to restore the normal menu. Switch back before removing this launcher.
 4. Sign in with Discord and launch normally. Set the preferred game language before installing Makichika. Reinstall after changing languages.
 
-**PrivateSpace is currently under development. Some multiplayer features are not yet available.**
+## Makichika 2.2.0 for Windows x64
+
+Close the game and its solo server before updating. Existing Makichika patch 35 installations upgrade when the new launcher opens. For a first installation, select **Makichika (PrivateSpace)** and click **Install Patch**. Use **Check patch** after installation. Keep the launcher open during online games.
+
+- Use the gear in Custom Match to set the map and variant, team sizes, ship bans and duplicates, hull and damage per team, friendly fire per team, respawn time and upgrades every 1, 2 or 3 levels. Save named presets on this PC.
+- Press **F1** in solo. In an online Custom Match, the owner can enable FleetConsole and grant access to specific players. Online commands require permission on a compatible server. Lock Match keeps the server visible and routes late visitors to spectator mode.
+- The draft restores **Ready** while waiting, grays out banned ships and supports all 11 mode images with scrolling. Christmas and Charon use the Conquest artwork with distinct labels.
+- Keep **PrivateSpaceLevels.pak** enabled and Safe mode off for nonstandard upgrades. Use 3 when playing with older clients.
+
+The Makichika channel installs UE4SS, the FleetConsole, SoloFleet and PrivateSpaceLevels mods, the local solo helper and an additive upgrade PAK. Install the Microsoft Visual C++ x64 runtime if needed. If a third-party loader or mod conflicts, back it up separately. The installer stops on conflicting files. Switching to Tiger restores managed menu files and removes the runtime files added by this version. Local presets remain on your PC.
+
+PrivateSpace is a community preview. Native rendering, multiplayer reconnects and some weapons and modes still need more live testing. Report issues with the mode, map, role, patch version and a screenshot. Keep account details and private configuration files out of reports.
 
 **Online play.** Keep the launcher open while playing. When you launch the Makichika patch online, PrivateSpace connects automatically. The launcher creates a local profile key. The service receives your display name, a profile identifier, network address, presence and actions, including your messages. It does not receive your Discord token. The short suffix distinguishes profiles and does not verify a Discord identity. Other players can see your presence. You can close direct messages or block players. Messages are encrypted in transit and visible to the service, with temporary in-memory history. Never send secrets. Games launched through Lifeline are public. Use the Tiger patch to play without PrivateSpace.
 
-**Updates.** This launcher checks Makichika releases. An existing unmodified Makichika PL35 menu is upgraded automatically when the updated launcher opens with the game closed. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 2. See [release and recovery notes](docs/makichika.md).
+**Updates.** This launcher checks Makichika releases. Tiger checks the official patch archive on installation. New patch layouts require a launcher update. Makichika uses the tested Tiger PL35 base and client revision 4. See [release and recovery notes](docs/makichika.md).
+
+Thanks to Tigerhacker, the UE4SS contributors and the Lua authors. See the UE4SS and Lua licenses in the fleet folder. OpenAI Codex assisted with development and verification.
 
 ---
 

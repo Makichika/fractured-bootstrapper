@@ -45,6 +45,11 @@ function failure(e) {
     ipcRenderer.invoke('showMessageBox',{title:'Patch',type:'error',message:'Patch operation failed',detail:e.message});
 }
 let busy=false;
+function gameRunning(){
+    if(process.platform!=='win32')return false;
+    const tasks=require('node:child_process').execFileSync('tasklist.exe',['/fo','csv','/nh'],{encoding:'utf8',windowsHide:true,timeout:5000});
+    return /^(?:"Fractured Space\.exe"|"spserver\.exe")/im.test(tasks);
+}
 module.exports.install = function(callback, status) {
     if (busy) return;
     busy=true;
@@ -56,10 +61,12 @@ module.exports.install = function(callback, status) {
             const root=path.resolve(folder);
             const {checkGameFolder}=require('./game-folder');
             if (!checkGameFolder(root).ok) throw Error('Select the Steam Space folder containing Engine, launcher and spacegame.');
+            if(gameRunning())throw Error('Close Fractured Space and the solo server before installing.');
             patch.recover(root,profile);
             const installed=patch.current(root,profile);
             const bundle=await source.load(path.join(profile,'patch-cache'),channel,installed.level,status);
             status('Installing and verifying…');
+            if(gameRunning())throw Error('Close Fractured Space and the solo server before installing.');
             patch.install(root,profile,channel,locale(),bundle);
             success=true;
             checkDirectXRedist();
@@ -86,8 +93,7 @@ module.exports.isInstalled = function(callback) {
                 const state=patch.current(root,profile);
                 if (state.channel==='makichika' && !state.ready && state.level &&
                     !fs.existsSync(path.join(root,'.makichika-install.json'))) {
-                    const tasks=require('node:child_process').execFileSync('tasklist.exe',['/fi','imagename eq Fractured Space.exe','/nh'],{encoding:'utf8',windowsHide:true,timeout:5000});
-                    if(!/Fractured Space\.exe/i.test(tasks))patch.upgrade(root,profile,locale());
+                    if(!gameRunning())patch.upgrade(root,profile,locale());
                 }
             } catch(e) {failure(e);}
         }

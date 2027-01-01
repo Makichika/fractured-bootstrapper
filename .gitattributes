@@ -19,3 +19,4 @@ data/*.pak   binary
 data/**/*.png binary
 
 views/js/private.template text eol=lf
+fleet/** -text

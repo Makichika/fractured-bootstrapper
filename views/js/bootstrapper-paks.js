@@ -56,6 +56,8 @@ function walk(dir, rel, out) {
 function list(gameDir) {
     if (!gameDir) return [];
     const shipped = shippedPaks();
+    if (fs.existsSync(path.join(gameDir,'spacegame/Content/UIResources/frontend/script/private.js')))
+        shipped.set('privatespacelevels.pak',require('./fleet-install').levelsHash);
     return walk(folderPath(gameDir), '', []).map(({ full, rel }) => {
         const enabled = /\.pak$/i.test(rel);
         const name = enabled ? rel : rel.slice(0, -DISABLED_SUFFIX.length);

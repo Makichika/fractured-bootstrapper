@@ -1,5 +1,6 @@
 (function(){
   var text={},rows=[
+    ['Serveur visible. Après le début du combat, les nouveaux arrivants seront spectateurs.','Server listed. Once combat starts, late arrivals join as spectators.','Server sichtbar. Nach Kampfbeginn treten neue Spieler als Zuschauer bei.','Сервер виден. После начала боя новые игроки входят как зрители.','服务器可见。战斗开始后，新加入的玩家将成为观众。'],
     ['Connexion au lobby…','Connecting to lobby…','Lobby wird verbunden…','Подключение к лобби…','正在连接大厅…'],
     ['Réessayer','Retry','Erneut versuchen','Повторить','重试'],
     ['Fermer','Close','Schließen','Закрыть','关闭'],
@@ -201,7 +202,8 @@
   function btn(p,label,fn,cls) {
     var el=e('button',p,cls,label);el.setAttribute('data-private',label);el.onclick=function(ev){ev.stopPropagation();fn();};return el;
   }
-  function named(id) {
+  /*__PRIVATE_RULES__*/
+function named(id) {
     for(var i=0;i<state.users.length;i++)if(state.users[i].id===id)return state.users[i].name;
     return T('Hors ligne');
   }
@@ -240,9 +242,10 @@
       if(open&&reception&&state&&state.room&&s.room&&state.room.id===s.room.id&&
           state.room.phase==='lobby'&&state.room.owner!==state.me&&
           (pending(s.room)||s.room.phase==='connect'))launchedRoom=s.room.id;
-      state=s;
+      state=s;snapshotAt=Date.now();
 
-      if(!s.error&&done)done();
+      if(op==='rules'&&s.error)matchRules.reject();
+    if(!s.error&&done)done();
       updateConnection(s);
       var key=JSON.stringify(s);
       if(key!==last||op!=='poll'){last=key;render();}
@@ -251,6 +254,29 @@
   }
   // Bind to the assigned native session only. Coherent may expose just the server name.
   var searchId=0,waitId=0,waitingFor='',launchedRoom='';
+  var snapshotAt=0;
+  window.PSJoinAsSpectator=function(server){
+    var match=/^Makichika custom servers \[(0[12])\]$/.exec(server&&server.Name);
+    if(!match||!state||Date.now()-snapshotAt>5000||!Array.isArray(state.spectators))return false;
+    return state.spectators.indexOf('PrivateSpace'+match[1])!==-1;
+  };
+  window.PSPublicDraft=function(server,proceed){
+    var match=/^Makichika custom servers \[(0[12])\]$/.exec(server&&server.Name);
+    if(!match||!state||Date.now()-snapshotAt>5000)return false;
+    var slot='PrivateSpace'+match[1],mask=state.publicDrafts&&state.publicDrafts[slot];
+    if(!mask||window.PSJoinAsSpectator(server))return false;
+    var x=new XMLHttpRequest(),sent=false;
+    function join(){
+      if(sent)return;
+      sent=true;
+      matchRules.travel({phase:'draft',rules:{shipBans:mask}});
+      proceed();
+    }
+    x.open('POST','http://127.0.0.1:18981/private',true);x.timeout=1200;
+    x.onload=x.onerror=x.ontimeout=join;
+    x.send(JSON.stringify({auth:'__DEVICE_KEY__',op:'publicDraft',slot:slot}));
+    return true;
+  };
   function matchingServer(rows,room){
     if(!Array.isArray(rows)||!room||!/^PrivateSpace(0[1-9]|[12][0-9]|3[012])$/.test(room.instance))return;
     if(typeof room.session!=='string'||!room.session)return;
@@ -310,7 +336,27 @@
     if(!row)return;
     var id=searchId;
     joining='travel';notice='Connexion à la partie…';render();
-    engine.call('Sessions_JoinServer',row.Index,row.Name,false);
+    var room=state.room,desk=reception;
+    function join(){
+      if(id!==searchId||joining!=='travel'||!canJoin()||state.room.session!==room.session)return;
+      matchRules.travel(room);
+      engine.call('Sessions_JoinServer',row.Index,row.Name,false);
+    }
+    if(desk&&room.rules&&room.rules.shipBans&&room.phase!=='match'){
+      var init=new XMLHttpRequest();
+      init.open('POST','http://127.0.0.1:'+desk.port+'/lobby',true);
+      init.timeout=2200;
+      init.onerror=init.ontimeout=function(){
+        if(id===searchId&&joining==='travel'){joining='retry';notice='Service indisponible';render();}
+      };
+      init.onload=function(){
+        var result;
+        try{result=JSON.parse(init.responseText);}catch(ignore){}
+        if(init.status!==200||!result||result.mask!==room.rules.shipBans)return init.onerror();
+        join();
+      };
+      init.send(JSON.stringify({op:'prepareDraft',auth:desk.ticket,room:room.id,session:room.session}));
+    }else join();
     setTimeout(function(){
       if(id===searchId&&joining==='travel'&&canJoin()){
         joining='retry';notice=errors.timeout;render();
@@ -405,6 +451,7 @@
   function team(p,t,r,host){
     var col=e('div',p,'ps-team'),humans=r.people.filter(function(h){return h.team===t;});
     var limit=r.capacity;
+    if(r.rules&&r.selected!=='horde')limit=Math.min(limit,r.rules['team'+(t+1)]||5,r.rules.mode==='conquest3v3'?3:5);
     var heading=section(col,T('ÉQUIPE')+' '+(t+1));
     if(t&&r.selected==='horde'){
       e('span',heading,'ps-reserved','Vagues du jeu');
@@ -515,6 +562,7 @@
     if(next){next.focus();try{next.setSelectionRange(caret,caret);}catch(ignore){}}
   }
   function render(){
+    if(matchRules.show())return;
     var focus=document.activeElement,restore=focus&&focus.id,caret=focus&&focus.type==='text'?focus.selectionStart:0;
     var pane=root.querySelector('.ps-screen,.ps-list'),offset=pane?pane.scrollTop:0;
     resumeLevels=null;
@@ -573,7 +621,8 @@
       var options=e('div',main,'ps-options');
       check(options,'PvE','pve',r.pve,can);check(options,'Verrouiller la partie après lancement','locked',r.locked,can);
       if(r.pve)check(options,'Compléter avec des IA','fill',r.fill,can);
-      var variants=e('div',main,'ps-variants');
+      matchRules.gear(options,r,can);
+        var variants=e('div',main,'ps-variants');
       ['classic','upgraded'].forEach(function(ai,i){
         var option=btn(variants,i?'IA améliorées · AITest':'IA classiques',function(){request('ai',{value:ai});},ai===r.ai?'ps-gold':'');
         option.disabled=!can;
@@ -586,14 +635,14 @@
     if(r.phase==='lobby'){
       var rule=r.extra?'Une IA supplémentaire rejoint l’équipe 2.':r.fill?'Les IA complètent les places libres selon le mode.':
         r.pve?'Seules les IA ajoutées participent.':'Les vaisseaux sont choisis dans le draft.';
-      e('div',main,'ps-muted',r.allow3v3?rule:'3v3 indisponible · 3 joueurs ou IA maximum par équipe.');
-      if(r.pve&&r.fill&&!r.extra&&!r.bots[0].length&&!r.bots[1].length)e('div',main,'ps-muted','Last Stand disponible au vote. Ses vagues remplacent l’équipe adverse.');
-      if(can&&r.locked)e('div',main,'ps-muted',errors.online_locked);
+      e('div',main,'ps-muted',(r.allow3v3||(r.rules&&r.rules.mode!=='vote'))?rule:'3v3 indisponible · 3 joueurs ou IA maximum par équipe.');
+      if((!r.rules||(r.rules.mode==='vote'&&r.rules.team1===5&&r.rules.team2===5))&&r.pve&&r.fill&&!r.extra&&!r.bots[0].length&&!r.bots[1].length)e('div',main,'ps-muted','Last Stand disponible au vote. Ses vagues remplacent l’équipe adverse.');
+      if(r.locked)e('div',main,'ps-muted',r.lateSpectators?'Serveur visible. Après le début du combat, les nouveaux arrivants seront spectateurs.':errors.online_locked);
       var actions=e('div',main,'ps-actions');
       if(can)btn(actions,'Lancer la partie',function(){
-        if(!open||!state.room||state.room.phase!=='lobby'||state.room.locked)return;
+        if(!open||!state.room||state.room.phase!=='lobby'||(state.room.locked&&!state.room.lateSpectators))return;
         launchedRoom=state.room.id;request('start');
-      },'ps-launch').disabled=r.locked;
+      },'ps-launch').disabled=r.locked&&!r.lateSpectators;
       else e('div',actions,'ps-muted','En attente de l’hôte');
       btn(actions,'Quitter le lobby',function(){request('leave');},'ps-leave');
       chat(main,null);
@@ -608,6 +657,7 @@
     render();
   };
   document.addEventListener('keydown',function(ev){
+    if(ev.keyCode===27&&matchRules.escape()){ev.preventDefault();ev.stopPropagation();return;}
     if(levelMenu&&ev.keyCode===27){ev.preventDefault();ev.stopPropagation();closeLevels();return;}
     if((open||social)&&ev.keyCode===27){ev.preventDefault();ev.stopPropagation();social=false;dismiss();}
   },true);
