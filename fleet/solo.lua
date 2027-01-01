@@ -1272,8 +1272,69 @@ local function countTeams(now)
  end
 end
 local lastLease
+-- Share high hull values through directed, empty notifications. Integer HP
+-- fits exactly in a float through 10M. Keep the shared UE net format intact.
+local sendHull
+do
+ local tracked,nextScan={},0
+ local function collect(s,viewers,ships)
+  if not valid(s) or s.bIsInactive or s.bOnlySpectator or s.PlayerId<=0 or (s.Team~=1 and s.Team~=2) then return end
+  local c=s:GetOwner()
+  if not valid(c) or not same(c.PlayerState,s) then return end
+  local w=s:GetWorld()
+  if not valid(w) or not valid(w.AuthorityGameMode) then return end
+  local p=c.Pawn
+  if not s.bIsABot then viewers[#viewers+1]={c=c,p=p,team=s.Team,w=w} end
+  if not valid(p) or not same(p.PlayerState,s) or not same(p:GetWorld(),w) then return end
+  local h=p.HealthComponent
+  if not valid(h) then return end
+  local mx=math.floor(h:GetMaxHealth()+.5)
+  if mx<1048575 or mx>10000000 then return end
+  local hp=math.floor(h:GetCurrentHealth()+.5)
+  if hp<=0 or hp>mx then return end
+  ships[#ships+1]={id=s.PlayerId,team=s.Team,w=w,p=p,addr=h:GetAddress(),hp=hp,mx=mx}
+ end
+ local function spotted(v,a)
+  if not valid(v.p) or not valid(v.p.HealthComponent) or v.p.HealthComponent:GetCurrentHealth()<=0
+     or v.p:HasBeenJammed() or not valid(a.p.TargetableComponent) then return false end
+  if a.p:IsCloaked() and not a.p:IsCloakRevealed() then return false end
+  return a.p.TargetableComponent:IsVisibleToEnemyPlayer()
+      and (a.p:HasBeenDetected() or a.p:HasBeenForceSpotted())
+ end
+ function sendHull()
+  local now=os.time()
+  if not next(tracked) and now==nextScan then return end
+  nextScan=now
+  local live,viewers,ships={},{},{}
+  for _,s in ipairs(FindAllOf('SpaceGamePlayerState') or {}) do collect(s,viewers,ships) end
+  for _,a in ipairs(ships) do
+   local prior=tracked[a.addr]
+   local seen={}
+   local top,cur
+   for _,v in ipairs(viewers) do
+    if same(v.w,a.w) and (v.team==a.team or spotted(v,a)) then
+     local key=v.c:GetAddress()
+     seen[key]=true
+     local refresh=not prior or prior.time~=now or prior.id~=a.id or not prior.seen[key]
+     if refresh or prior.mx~=a.mx then
+      top=top or FName('Makichika_HullMax_v1_'..a.id,EFindName.FNAME_Add)
+      v.c:ClientMessage('',top,-a.mx)
+     end
+     if a.hp>=1048575 and (refresh or prior.hp~=a.hp) then
+      cur=cur or FName('Makichika_HullNow_v1_'..a.id,EFindName.FNAME_Add)
+      v.c:ClientMessage('',cur,-a.hp)
+     end
+    end
+   end
+   live[a.addr]={time=now,id=a.id,hp=a.hp,mx=a.mx,seen=seen}
+  end
+  tracked=live
+ end
+end
+
 local function tick()
  if not detect() then return end
+ pcall(sendHull)
  if os.time()~=lastLease then
   lastLease=os.time()
   write('Solo.lease',tostring(lastLease))

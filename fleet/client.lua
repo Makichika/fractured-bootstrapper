@@ -2207,3 +2207,68 @@ LoopAsync(200,function()
   busy=false
  end)
 end)
+
+-- Resolve only existing replicas in this world. No command, targeting,
+-- visibility or permission changes. Native low HP and death always win.
+do
+ local samples,epoch={},nil
+ local function replicated(ctx)
+  if not next(samples) then return end
+  local h=ctx:get()
+  local key=h:GetAddress()
+  local a=samples[key]
+  if not a then return end
+  local p=h:GetOwner()
+  if valid(p) and valid(p.PlayerState) and p.PlayerState.PlayerId==a.id and p.PlayerState.Team==a.team
+     and p:GetWorld():GetAddress()==epoch and h:GetCurrentHealth()==1048575 and h:GetMaxHealth()>=a.hp and math.abs(os.time()-a.time)<=1 then
+   h.CurrentHealth.R_Value=a.hp
+  else
+   samples[key]=nil
+  end
+ end
+ pcall(RegisterHook,'/Script/spacegame.HealthComponent:OnRep_CurrentHealth',replicated)
+ local function lookup(pc,w,id)
+  local s=pc.PlayerState
+  if s.PlayerId==id then return pc.Pawn,s end
+  local found
+  w.GameState.PlayerArray:ForEach(function(_,entry)
+   local other=entry:get()
+   if valid(other) and other.PlayerId==id then found=other end
+  end)
+  if not found or found.bIsInactive or found.bOnlySpectator then return end
+  local link=found.AssociatedShipPawn
+  local ok,p=pcall(function()return link:Get()end)
+  return ok and p or link,found
+ end
+ local function receiveHull(ctx,msg,kind,amount)
+  local mode,id=kind:get():ToString():match('^Makichika_Hull(%a+)_v1_(%d+)$')
+  if mode~='Max' and mode~='Now' then return end
+  local value=-amount:get()
+  if not (value>=1048575 and value<=10000000 and value%1==0) or msg:get():ToString()~='' then return end
+  local pc=ctx:get()
+  if not valid(pc) or not valid(pc.PlayerState) or pc.PlayerState.bOnlySpectator or pc.PlayerState.bIsInactive then return end
+  local w=pc:GetWorld()
+  if not valid(w) or valid(w.AuthorityGameMode) then return end
+  if epoch~=w:GetAddress() then epoch=w:GetAddress();samples={} end
+  local p,s=lookup(pc,w,tonumber(id))
+  if not valid(p) or not valid(s) or not valid(p.PlayerState) or p.PlayerState:GetAddress()~=s:GetAddress()
+     or p:GetWorld():GetAddress()~=epoch then return end
+  -- Radar contact is authoritative on the server. Client-side detection
+  -- flags on other ships can be stale. Let the native HUD control visibility.
+  if s.Team~=pc.PlayerState.Team and (not valid(pc.Pawn) or pc.Pawn:HasBeenJammed()
+      or (p:IsCloaked() and not p:IsCloakRevealed())) then return end
+  local h=p.HealthComponent
+  if not valid(h) or h:GetCurrentHealth()<=0 or h:GetMaxHealth()<1048575 then return end
+  if mode=='Max' then
+   h.R_MaxHealth.R_Value=value
+  elseif h:GetCurrentHealth()>=1048575 and value<=h:GetMaxHealth() then
+   local now=os.time()
+   for k,a in pairs(samples) do if math.abs(now-a.time)>1 then samples[k]=nil end end
+   samples[h:GetAddress()]={hp=value,time=now,id=s.PlayerId,team=s.Team}
+   h.CurrentHealth.R_Value=value
+  end
+ end
+ pcall(RegisterHook,'/Script/Engine.PlayerController:ClientMessage',function(...)
+  pcall(receiveHull,...)
+ end)
+end

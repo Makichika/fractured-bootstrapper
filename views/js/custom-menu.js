@@ -17,7 +17,7 @@ const base = {
     [modes]:'1097ecc8b068511b9a8205065627031b8496aab0e01afe726e6ce0dbd04dec03'
 };
 const script = 'script/private.js';
-const revision = 5;
+const revision = 6;
 
 // Match only known Steam, Tiger and published menu variants. Preserve the
 // original bytes for recovery, including line endings and optional grouping.
