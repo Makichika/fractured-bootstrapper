@@ -49,7 +49,7 @@ try {
     switchTo('makichika');
     check('makichika');
     const custom=hash(file);
-    assert.equal(managed.length,13);
+    assert.equal(managed.length,15);
     for (const {file,digest} of managed)assert.equal(hash(file),digest);
     // Steam can restore one menu file while leaving the rest managed.
     const index=path.join(ui,'index.html'),receipt=path.join(profile,'installed.json');
