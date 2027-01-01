@@ -158,13 +158,17 @@ function upgrade(root,profile,locale) {
     if(info.version!==patchLevel || info.status!=='ok' || (info.channel && info.channel!=='makichika')
         || (info.revision||0)>=menu.revision || !fs.existsSync(path.join(root,'spacegame/Content/UIResources/frontend',menu.script)))return false;
     // Validate the existing installation before touching only its known menu files.
-    const planned=new Map(menu.plan(root,profile,'makichika',locale));
     const {paths}=targets(root);
+    const serverList=paths[dataMapping.findIndex(v=>v.dest===browserDest)];
+    // A Steam repair needs the verified full Tiger bundle, not a menu-only migration.
+    if (!fs.existsSync(serverList) || menu.steamBrowser(fs.readFileSync(serverList))) return false;
+    const planned=new Map(menu.plan(root,profile,'makichika',locale));
     if(!dataMapping.every((v,i)=>{
         if(!fs.existsSync(paths[i]))return false;
-        const digest=sha(fs.readFileSync(paths[i]));
+        const bytes=fs.readFileSync(paths[i]);
+        const digest=sha(bytes);
         return digest===v.sha256 || (v.dest===browserDest && planned.has(paths[i]) &&
-            digest===sha(planned.get(paths[i])));
+            (digest===sha(planned.get(paths[i])) || menu.groupedBrowser(bytes)));
     }))return false;
     install(root,profile,'makichika',locale,{mapping:dataMapping,level:patchLevel,menuOnly:true});
     return true;
