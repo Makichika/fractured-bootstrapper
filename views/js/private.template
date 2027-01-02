@@ -211,11 +211,22 @@ function named(id) {
     data=data||{};
     if(state&&state.room&&!data.room){data.rev=state.room.rev;data.room=state.room.id;}
     if(busy){
-      if(op!=='poll')setTimeout(function(){request(op,data,done);},90);
+      var requestedVisit=visit;
+      if(op!=='poll')setTimeout(function(){
+        if(op!=='start'||requestedVisit===visit)request(op,data,done);
+      },90);
       return;
     }
     var desk=open?reception:null;
     if(!desk&&['poll','dm','privacy','read','block','decline','reconnect'].indexOf(op)===-1)return;
+    if(op==='start'){
+      // An in-flight poll can still return the pre-launch lobby and clear launchedRoom.
+      // Bind the launch only when sending it, and never carry it to another room.
+      var room=state&&state.room;
+      if(!room||room.id!==data.room||room.owner!==state.me||room.phase!=='lobby'||
+          (room.locked&&!room.lateSpectators)||launchedRoom===room.id)return;
+      launchedRoom=room.id;
+    }
     data.op=op;data.auth=desk?desk.ticket:'__DEVICE_KEY__';
     busy=true;
     var x=new XMLHttpRequest();
@@ -629,7 +640,7 @@ function named(id) {
       });
     }else{
 
-      if((joining==='retry'&&canJoin())||r.phase==='draft'||r.phase==='match')btn(main,'Se reconnecter',function(){launchedRoom=r.id;if(r.phase==='connect')connect();else request('reconnect',{},function(){joining=false;});});
+      if((r.phase==='connect'&&(joining==='retry'||launchedRoom!==r.id))||r.phase==='draft'||r.phase==='match')btn(main,'Se reconnecter',function(){launchedRoom=r.id;if(r.phase==='connect')connect();else request('reconnect',{},function(){joining=false;});});
     }
     var teams=e('div',main,'ps-cols ps-teams');team(teams,0,r,can);team(teams,1,r,can);
     if(r.phase==='lobby'){
@@ -641,7 +652,7 @@ function named(id) {
       var actions=e('div',main,'ps-actions');
       if(can)btn(actions,'Lancer la partie',function(){
         if(!open||!state.room||state.room.phase!=='lobby'||(state.room.locked&&!state.room.lateSpectators))return;
-        launchedRoom=state.room.id;request('start');
+        request('start');
       },'ps-launch').disabled=r.locked&&!r.lateSpectators;
       else e('div',actions,'ps-muted','En attente de l’hôte');
       btn(actions,'Quitter le lobby',function(){request('leave');},'ps-leave');

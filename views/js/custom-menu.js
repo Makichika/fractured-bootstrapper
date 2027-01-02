@@ -17,7 +17,7 @@ const base = {
     [modes]:'1097ecc8b068511b9a8205065627031b8496aab0e01afe726e6ce0dbd04dec03'
 };
 const script = 'script/private.js';
-const revision = 7;
+const revision = 8;
 
 // Match only known Steam, Tiger and published menu variants. Preserve the
 // original bytes for recovery, including line endings and optional grouping.
@@ -203,7 +203,8 @@ function legacyScript(bytes,secret) {
     if (!text.includes(secret) || text.includes('__DEVICE_KEY__') || text.includes('__GAME_LOCALE__')) return false;
     const template=text.replaceAll(secret,'__DEVICE_KEY__')
         .replace(/var requested='[a-z]{2}(?:-[A-Z]{2})?'/,"var requested='__GAME_LOCALE__'");
-    return ['30a17d42c7c555be70834c60e86696170ec7f53fa5d93d5f390a16c8f784cb84',
+    return ['83ba62af4c63c3d6656e0ed864a244242642d6959afce1af3111187da8298964',
+        '30a17d42c7c555be70834c60e86696170ec7f53fa5d93d5f390a16c8f784cb84',
         '005eba1c568475150c0f4d59fbf9ff649fa724fc16a7b5a1fbba98c920368a3d',
         'ca3c6b4e8cf67f648d05f14f01ff3324853d92b7654c84b8c2a8cb2dfb765f83',
         'a0a93038368db2e94d0005a3e056201abb01577e157a048d7f1c5211af65cbe5'].includes(sha(template));
